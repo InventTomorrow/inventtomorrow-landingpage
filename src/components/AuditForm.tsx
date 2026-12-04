@@ -3,6 +3,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { DEFAULT_APPOINTMENT_TIME_ZONE } from '../utils/appointment';
 import { getBrowserSessionId } from '../utils/sessionId';
 import { browserAttribution } from '../utils/attribution';
+import { metaFormContext, trackMetaEvent } from '../utils/metaPixel';
 import { formatUsPhoneInput, isValidUsPhone, PHONE_ERROR } from '../utils/contactChecks';
 import { AppointmentPicker } from './AppointmentPicker';
 import styles from './AuditForm.module.css';
@@ -17,11 +18,13 @@ export interface AuditFormValues {
   appointmentTimeZone: string;
 }
 
-export function AuditForm({ pagePath, initialValues = {}, autoFocus = false, durationMinutes = 30 }: {
+export function AuditForm({ pagePath, initialValues = {}, autoFocus = false, durationMinutes = 30, auditSubmissionId }: {
   pagePath: string;
   initialValues?: Partial<AuditFormValues>;
   autoFocus?: boolean;
   durationMinutes?: number;
+  // Set when booking under an audit report, so the call links back to that audit.
+  auditSubmissionId?: string;
 }) {
   const id = useId();
   const [pending, setPending] = useState(false);
@@ -61,11 +64,13 @@ export function AuditForm({ pagePath, initialValues = {}, autoFocus = false, dur
       const response = await fetch('/api/audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...details, submissionId: submissionId.current, sessionId: getBrowserSessionId(), pagePath, tracking: browserAttribution() }),
+        body: JSON.stringify({ ...details, submissionId: submissionId.current, sessionId: getBrowserSessionId(), pagePath, tracking: browserAttribution(),
+          auditSubmissionId, ...metaFormContext() }),
         signal: AbortSignal.timeout(25_000),
       });
       const result = await response.json().catch(() => ({})) as { success?: boolean; error?: string };
       if (!response.ok || result.success !== true) throw new Error(result.error || "We couldn't send your request. Please try again.");
+      trackMetaEvent('Schedule', submissionId.current);
       setSubmitted(true);
     } catch (failure) {
       setError(failure instanceof Error && failure.name !== 'TimeoutError' && failure.name !== 'TypeError'
@@ -80,7 +85,7 @@ export function AuditForm({ pagePath, initialValues = {}, autoFocus = false, dur
     return (
       <div role="status" className={styles.success}>
         <CheckCircle2 aria-hidden="true" />
-        <h3>Your audit request is received.</h3>
+        <h3>{auditSubmissionId ? 'Your call request is received.' : 'Your audit request is received.'}</h3>
         <p>Our team will contact you to confirm your requested appointment time.</p>
       </div>
     );
@@ -119,13 +124,13 @@ export function AuditForm({ pagePath, initialValues = {}, autoFocus = false, dur
         </div>
         <div className={`${styles.field} ${styles.fullWidth}`}>
           <label htmlFor={`${id}-description`}>What would you like help with? <span>(optional)</span></label>
-          <textarea id={`${id}-description`} name="description" rows={3} maxLength={1000} defaultValue={initialValues.description} placeholder="Missed calls, quote follow ups, old leads, repeat bookings…" />
+          <textarea id={`${id}-description`} name="description" rows={3} maxLength={1000} defaultValue={initialValues.description} placeholder="Missed calls, estimate follow-ups, old leads, repeat bookings…" />
         </div>
       </fieldset>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <button type="submit" disabled={pending} className={styles.submit}>
         <Send aria-hidden="true" />
-        {pending ? 'Sending your request…' : 'Send My Audit Request'}
+        {pending ? 'Sending your request…' : auditSubmissionId ? 'Request My Call' : 'Send My Audit Request'}
       </button>
       <p className={styles.note}>We’ll use these details to follow up about your free audit.</p>
     </form>

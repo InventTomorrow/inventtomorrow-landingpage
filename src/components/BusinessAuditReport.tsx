@@ -1,18 +1,23 @@
-import { useEffect, useId, useRef } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useId, useRef, useState } from 'react';
 import { LockKeyhole, Mail } from 'lucide-react';
-import type { BusinessAuditReport as Report } from '../utils/businessAudit';
-import { BOOKING_PATH } from '../utils/navigation';
+import type { AuditQualification, BusinessAuditReport as Report } from '../utils/businessAudit';
+import { AuditForm } from './AuditForm';
 import styles from './BusinessAuditReport.module.css';
 
-export function BusinessAuditReport({ report, email, reportEmailSent, onReview }: {
+export function BusinessAuditReport({ report, email, reportEmailSent, qualification, contactName, submissionId, pagePath, onReview }: {
   report: Report;
   email: string;
   reportEmailSent: boolean;
+  qualification: AuditQualification;
+  contactName: string;
+  submissionId: string;
+  pagePath: string;
   onReview: () => void;
 }) {
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const [booking, setBooking] = useState(false);
+  const canBook = qualification !== 'not_qualified';
   useEffect(() => { heading.current?.focus(); }, []);
 
   return (
@@ -32,7 +37,7 @@ export function BusinessAuditReport({ report, email, reportEmailSent, onReview }
         <h2 id={`${id}-business`}>Your Business</h2>
         <dl className={styles.profile}>
           <div><dt>Team size</dt><dd>{report.business.teamSize}</dd></div>
-          <div><dt>Monthly enquiries</dt><dd>{report.business.monthlyEnquiries}</dd></div>
+          <div><dt>Monthly inquiries</dt><dd>{report.business.monthlyEnquiries}</dd></div>
           <div><dt>Main lead sources</dt><dd>{report.business.leadSources.join(', ')}</dd></div>
           <div><dt>Standard clean price</dt><dd>{report.business.standardCleanPrice}</dd></div>
         </dl>
@@ -85,10 +90,25 @@ export function BusinessAuditReport({ report, email, reportEmailSent, onReview }
           <p>{reportEmailSent ? 'Check your inbox and spam folder to view the full report.' : 'Email delivery is awaiting confirmation.'}</p>
         </div>
       </div>
+      {!canBook && (
+        <p className={styles.notQualified}>
+          Our guarantee needs at least 200 past inquiries to work with, so a call isn’t the right next step yet. {reportEmailSent ? 'Reply to your report email once your list grows.' : 'Get in touch once your list grows.'}
+        </p>
+      )}
       <div className={styles.actions}>
         <button type="button" onClick={onReview}>Review my answers</button>
-        <Link to={BOOKING_PATH} className={styles.bookButton}>Book my free call</Link>
+        {canBook && !booking && <button type="button" className={styles.bookButton} onClick={() => setBooking(true)}>Book my free call</button>}
       </div>
+      {canBook && booking && (
+        <section className={styles.section} aria-labelledby={`${id}-booking`}>
+          <h2 id={`${id}-booking`}>Pick a time for your free 15 minute call</h2>
+          {qualification === 'unconfirmed' && <p>Not sure how many past inquiries you have? We’ll check that together on the call.</p>}
+          <div className={styles.bookingForm}>
+            <AuditForm pagePath={pagePath} durationMinutes={15} auditSubmissionId={submissionId} autoFocus
+              initialValues={{ name: contactName, businessName: report.businessName, email }} />
+          </div>
+        </section>
+      )}
     </article>
   );
 }

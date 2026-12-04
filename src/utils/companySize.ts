@@ -44,7 +44,7 @@ function answerTo(text: string): CompanySize | null {
 }
 
 // Something the visitor said without being asked: "I have 3 cleaners", "team of 6", "I work alone".
-// A number only counts next to a word for people, so "120 old quotes" is never mistaken for a team.
+// A number only counts next to a word for people, so "120 old estimates" is never mistaken for a team.
 function statedIn(text: string): CompanySize | null {
   const t = clean(text);
   if (SOLO_STATEMENT.test(t)) return 'Just me';

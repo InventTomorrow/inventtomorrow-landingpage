@@ -34,7 +34,11 @@ export default async function handler(req: Req, res: Res) {
   const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || req.socket?.remoteAddress || 'unknown';
   // Persist lead details before ending the request. A successful email alone
   // must not let Vercel freeze the remaining Sheets write after the response.
-  const task = handleAudit(req.body, ip, process.env);
+  const userAgent = req.headers['user-agent'];
+  const task = handleAudit(req.body, ip, process.env, undefined, {
+    userAgent: Array.isArray(userAgent) ? userAgent[0] : userAgent,
+    background: (event) => waitUntil(event),
+  });
   waitUntil(task.then(() => {}, () => {}));
   const result = await task;
   if (result.sheetDelivery) {

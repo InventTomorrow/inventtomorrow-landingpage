@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { AUDIT_REPORT_SYSTEM_PROMPT } from './auditReportPrompt.ts';
-import { businessAuditResponses, NO_RELIABLE_ESTIMATE, type BusinessAuditAnswers, type BusinessAuditReport } from '../src/utils/businessAudit.ts';
+import { BUSINESS_AUDIT_QUESTION_COUNT, businessAuditResponses, NO_RELIABLE_ESTIMATE, type BusinessAuditAnswers, type BusinessAuditReport } from '../src/utils/businessAudit.ts';
 
 export interface AuditReportEnv {
   KOBOILLM_API_KEY?: string;
@@ -51,7 +51,7 @@ function readReport(content: unknown, businessName: string, answers: BusinessAud
   const findings = parsed.findings.map((item: unknown) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return invalidReport();
     const finding = item as Record<string, unknown>;
-    if (!Array.isArray(finding.evidenceIds) || !finding.evidenceIds.length || finding.evidenceIds.length > 16
+    if (!Array.isArray(finding.evidenceIds) || !finding.evidenceIds.length || finding.evidenceIds.length > BUSINESS_AUDIT_QUESTION_COUNT
       || !finding.evidenceIds.every((id) => typeof id === 'string' && Object.hasOwn(answers, id))) return invalidReport();
     return { heading: text(finding.heading, 240), body: text(finding.body, 2000), evidenceIds: [...new Set(finding.evidenceIds as string[])] };
   });

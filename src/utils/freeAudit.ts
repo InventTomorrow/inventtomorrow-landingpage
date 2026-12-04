@@ -33,7 +33,7 @@ export interface GuidedAudit {
 export const AUDIT_QUESTIONS = [
   "What's your cleaning business called?",
   'In a normal week, how many calls or messages do you miss?',
-  'How many quotes from the past year never got booked?',
+  'How many estimates from the past year never got booked?',
   'What does a typical clean cost?',
 ] as const;
 
@@ -51,7 +51,7 @@ export const auditInvalid = (step: number) => step === 0
 export const AUDIT_QUICK_REPLIES = {
   'Book my free audit': `${AUDIT_INTRO}\n\n${AUDIT_QUESTIONS[0]}`,
   "I'm missing calls": "Missed Call Rescue texts back anyone you miss within seconds, so they don't call another cleaner. You approve every message first.\n\nBook my free audit to see what your missed calls are worth.",
-  'My quotes go quiet': "Quote Chaser follows up new quotes until you get a yes or a no. Quote Revival contacts old quotes that never booked. You approve every message first.\n\nBook my free audit to see what your old quotes could be worth.",
+  'My estimates go quiet': "Estimate Chaser follows up new estimates until you get a yes or a no. Estimate Revival contacts old estimates that never booked. You approve every message first.\n\nBook my free audit to see what your old estimates could be worth.",
   'I want more repeat clients': "Recurring Booker follows up with past clients and invites them to book regular cleans. You approve every message first. On the free call we count your past clients.\n\nBook my free audit to get started.",
 } as const;
 
@@ -222,9 +222,9 @@ export function auditResultMessage(businessName: string, result: AuditEstimates)
     '',
     `• About ${result.missedCallsMonth} missed calls a month could be worth around ${auditDollars(result.missedCallValue)} in cleans.`,
     ...(result.oldQuotesNumber !== null && result.revivalValue !== null
-      ? [`• Your ${result.oldQuotesNumber} old quotes could bring in about ${auditDollars(result.revivalValue)} if we revive them.`] : []),
+      ? [`• Your ${result.oldQuotesNumber} old estimates could bring in about ${auditDollars(result.revivalValue)} if we revive them.`] : []),
     ...(result.guaranteeStatus === 'qualifies' ? ['• You qualify for our Pays For Itself Guarantee.']
-      : result.guaranteeStatus === 'close' ? ["• You're close to qualifying for our Pays For Itself Guarantee, which needs 200 past enquiries or quotes."] : []),
+      : result.guaranteeStatus === 'close' ? ["• You're close to qualifying for our Pays For Itself Guarantee, which needs 200 past inquiries or estimates."] : []),
     '',
     'These are rough estimates. Your free 15 minute call confirms the real numbers. Want to pick a time?',
   ].join('\n');

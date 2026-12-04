@@ -20,7 +20,7 @@ const GREETING: Message = {
 
 const SUGGESTIONS = [
   { label: "I'm missing calls", message: "I'm missing calls", icon: Phone },
-  { label: 'My quotes go quiet', message: 'My quotes go quiet', icon: MessageCircle },
+  { label: 'My estimates go quiet', message: 'My estimates go quiet', icon: MessageCircle },
   { label: 'I want more repeat clients', message: 'I want more repeat clients', icon: RefreshCw },
   { label: 'What does it cost?', message: 'What does it cost?', icon: DollarSign },
 ];

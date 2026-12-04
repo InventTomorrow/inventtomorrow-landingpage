@@ -37,16 +37,28 @@ export function sheetsConfigurationStatus(env: LeadIntegrationEnv): 'disabled' |
 type Cells = Record<string, string>;
 export type IntegrationResult = { saved: boolean; alerted: boolean; code?: string };
 const statusHeaders = ['Email Status', 'Email Content', 'Slack Status', 'Slack Message ID'];
+const campaignHeaders = ['UTM Source', 'UTM Medium', 'UTM Campaign', 'UTM Content', 'Click ID'];
+const qualifierHeaders = ['Qualified', 'Crew Size', 'Software', 'Past Inquiries'];
+// Added after launch: written when the tab has them (npm run setup:sheets), never required,
+// so a deploy ahead of the sheet update cannot stop leads being saved.
+const OPTIONAL_HEADERS: Record<LeadKind, string[]> = {
+  booking: ['Audit Submission ID', ...campaignHeaders],
+  'case-study': [],
+  audit: [...qualifierHeaders, ...campaignHeaders],
+};
 
 // Retain the original workbook's column names, including its historical spelling.
 export const SHEET_HEADERS: Record<LeadKind, string[]> = {
   booking: ['Session ID', 'Name', 'Bussiness Name', 'Email', 'Phone_Number', 'Appointment_message',
-    'Submition_datetime', 'Appointment_dateTime', 'Appointment Time Zone', 'Page Path', 'Source', 'Tracking', ...statusHeaders],
+    'Submition_datetime', 'Appointment_dateTime', 'Appointment Time Zone', 'Page Path', 'Source', 'Tracking', ...statusHeaders,
+    'Audit Submission ID', ...campaignHeaders],
   'case-study': ['Submission ID', 'Submitted At', 'Name', 'Business Name', 'Email', 'Phone', 'Case Study', 'Page Path',
     'Source', 'Session ID', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Click ID', 'Tracking', ...statusHeaders],
   audit: ['Submission ID', 'Submitted At', 'Name', 'Business Name', 'Email', 'Role', 'Phone', 'Page Path',
-    'Source', 'Answers', 'Report Status', 'Tracking', ...statusHeaders],
+    'Source', 'Answers', 'Report Status', 'Tracking', ...statusHeaders, ...qualifierHeaders, ...campaignHeaders],
 };
+
+export const requiredHeaders = (kind: LeadKind) => SHEET_HEADERS[kind].filter(header => !OPTIONAL_HEADERS[kind].includes(header));
 
 export function sheetTabs(env: LeadIntegrationEnv): Record<LeadKind, string> {
   return {
@@ -114,18 +126,22 @@ function cellsFor(input: LeadRecord): Cells {
     'Page Path': input.pagePath || '', 'Source': details.source || input.kind, Tracking: JSON.stringify(tracking),
     'Email Status': input.emailStatus || 'DISABLED', 'Email Content': input.report || '',
   };
-  if (input.kind === 'booking') return { ...common, 'Session ID': input.submissionId,
+  const campaign: Cells = {
+    'UTM Source': tracking.utm_source || '', 'UTM Medium': tracking.utm_medium || '',
+    'UTM Campaign': tracking.utm_campaign || '', 'UTM Content': tracking.utm_content || '',
+    'Click ID': tracking.gclid || tracking.fbclid || tracking.msclkid || '',
+  };
+  if (input.kind === 'booking') return { ...common, ...campaign, 'Audit Submission ID': details.auditSubmissionId || '', 'Session ID': input.submissionId,
     'Bussiness Name': lead.businessName || '', Phone_Number: lead.phone || '',
     Appointment_message: [lead.description, details.conversation].filter(Boolean).join('\n\n'),
     Submition_datetime: now, Appointment_dateTime: details['appointment datetime'] || '',
     'Appointment Time Zone': details.appointmentTimeZone || '', Tracking: JSON.stringify(tracking),
   };
-  if (input.kind === 'case-study') return { ...common, 'Submission ID': input.submissionId, 'Submitted At': now,
+  if (input.kind === 'case-study') return { ...common, ...campaign, 'Submission ID': input.submissionId, 'Submitted At': now,
     Phone: lead.phone || '', 'Case Study': details.caseStudy || '', 'Session ID': input.submissionId,
-    'UTM Source': tracking.utm_source || '', 'UTM Medium': tracking.utm_medium || '',
-    'UTM Campaign': tracking.utm_campaign || '', 'Click ID': tracking.gclid || tracking.fbclid || tracking.msclkid || '',
   };
-  return { ...common, 'Submission ID': input.submissionId, 'Submitted At': now, Role: lead.role || '',
+  return { ...common, ...campaign, 'Qualified': details.qualified || '', 'Crew Size': details.crewSize || '',
+    'Software': details.software || '', 'Past Inquiries': details.pastInquiries || '', 'Submission ID': input.submissionId, 'Submitted At': now, Role: lead.role || '',
     Phone: lead.phone || '', Answers: input.answers || '', 'Report Status': input.report ? 'GENERATED' : 'FAILED',
     Tracking: JSON.stringify(tracking) };
 }
@@ -151,7 +167,7 @@ async function saveAndAlert(input: LeadRecord, env: LeadIntegrationEnv): Promise
     const headerData = await request(valuePath('1:1'));
     const headers: string[] = (headerData.values?.[0] || []).map((value: unknown) => String(value).trim());
     const nonempty = headers.filter(Boolean);
-    if (new Set(nonempty).size !== nonempty.length || SHEET_HEADERS[input.kind].some(header => !headers.includes(header))) {
+    if (new Set(nonempty).size !== nonempty.length || requiredHeaders(input.kind).some(header => !headers.includes(header))) {
       throw new IntegrationError('SHEETS_SCHEMA_MISMATCH');
     }
     const keyHeader = input.kind === 'booking' ? 'Session ID' : 'Submission ID';
@@ -186,10 +202,15 @@ async function saveAndAlert(input: LeadRecord, env: LeadIntegrationEnv): Promise
     const slackToken = env.SLACK_BOT_TOKEN?.trim();
     const channel = env.SLACK_CHANNEL_ID?.trim();
     if (!slackToken || !channel || !/^[CG][A-Z0-9]{8,}$/.test(channel)) throw new IntegrationError('SLACK_NOT_CONFIGURED');
+    const tracking = pickTracking(input.tracking);
     const lines = [
       `Invent Tomorrow: ${input.kind === 'audit' ? 'Audit report' : input.kind === 'case-study' ? 'Case study lead' : 'Audit booking request'}`,
       `Name: ${input.lead.name || 'Not supplied'}`, `Business: ${input.lead.businessName || 'Not supplied'}`,
       `Email: ${input.lead.email || 'Not supplied'}`, `Phone: ${input.lead.phone || 'Not supplied'}`,
+      ...(input.details?.qualified ? [`Qualified: ${input.details.qualified}`, `Past inquiries: ${input.details.pastInquiries}`,
+        `Crew size: ${input.details.crewSize}`, `Software: ${input.details.software}`] : []),
+      ...(input.details?.auditSubmissionId ? [`Booked from audit: ${input.details.auditSubmissionId}`] : []),
+      ...(tracking.utm_source || tracking.utm_campaign ? [`Source: ${tracking.utm_source || '-'} | Campaign: ${tracking.utm_campaign || '-'} | Ad: ${tracking.utm_content || '-'}`] : []),
       ...(input.details?.caseStudy ? [`Case study: ${input.details.caseStudy}`] : []),
       ...(input.details?.['appointment datetime'] ? [`Requested appointment: ${input.details['appointment datetime']} (${input.details.appointmentTimeZone})`] : []),
       `Email status: ${input.emailStatus || 'DISABLED'}`, `Page: ${input.pagePath || ''}`, `Submission ID: ${input.submissionId}`,

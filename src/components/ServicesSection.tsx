@@ -9,12 +9,12 @@ import { ServiceCard } from './ServiceCard';
 // Homepage summaries focus on booked jobs; detailed service copy stays on the services page.
 const HOME_FIXES = FIXES.map((fix, index) => ({
   ...fix,
-  problemTitle: ['Cold quotes', 'Missed calls', 'Slow replies', 'Quotes nobody chased', 'Too few reviews', 'Seasonal rushes', 'No repeat bookings'][index],
+  problemTitle: ['Cold estimates', 'Missed calls', 'Slow replies', 'Estimates nobody chased', 'Too few reviews', 'Seasonal rushes', 'No repeat bookings'][index],
   text: [
-    'Old quotes turned into booked jobs.',
+    'Old estimates turned into booked jobs.',
     'A text in seconds, before they call the next cleaner.',
-    'Website and late night enquiries answered in under a minute.',
-    "Every quote followed up until it's a yes or a no.",
+    'Website and late night inquiries answered in under a minute.',
+    "Every estimate followed up until it's a yes or a no.",
     'A review request after every clean, so more people pick you on Google.',
     'Past clients book first, before the spring and move out rush.',
     'One time cleans turned into regulars, weekly or every two weeks.',

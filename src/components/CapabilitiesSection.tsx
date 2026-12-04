@@ -23,9 +23,9 @@ const CAPABILITIES = [
   },
   {
     icon: ShieldCheck,
-    title: 'Automated Quote Nurturing',
+    title: 'Automated Estimate Nurturing',
     description:
-      'Diligently follows up with pending estimates at calibrated intervals until quotes are accepted and job deposits are secured.',
+      'Diligently follows up with pending estimates at calibrated intervals until estimates are accepted and job deposits are secured.',
   },
 ];
 

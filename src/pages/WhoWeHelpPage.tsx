@@ -23,13 +23,13 @@ import { AUDIT_PATH, BOOKING_PATH } from '../utils/navigation';
 //   {
 //     title: 'Commercial cleaning',
 //     text: 'Keep client communication and team handoffs consistent.',
-//     tags: ['Site visit reminders', 'Quote follow ups', 'Job and client updates'],
+//     tags: ['Site visit reminders', 'Estimate follow ups', 'Job and client updates'],
 //     icon: Building2,
 //   },
 //   {
 //     title: 'Move-out and deep cleaning',
 //     text: 'Keep time-sensitive inquiries and one-off jobs moving.',
-//     tags: ['Quote details', 'Booking confirmations', 'Access instructions'],
+//     tags: ['Estimate details', 'Booking confirmations', 'Access instructions'],
 //     icon: KeyRound,
 //   },
 //   {

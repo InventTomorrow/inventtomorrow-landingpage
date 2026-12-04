@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parse } from 'dotenv';
-import { recordLead, SHEET_HEADERS, sheetTabs, sheetsConfigurationStatus, syncLead } from '../server/leadIntegrations.ts';
+import { recordLead, requiredHeaders, SHEET_HEADERS, sheetTabs, sheetsConfigurationStatus, syncLead } from '../server/leadIntegrations.ts';
 import { deliverForm } from '../server/formDelivery.ts';
 import { handleAudit } from '../server/audit.ts';
 import auditHandler from '../api/audit.ts';
@@ -347,3 +347,34 @@ test('valid audit leads are still recorded and alerted when report generation is
   assert.equal(service.row('audit').Email, lead.email);
   assert.equal(service.row('audit')['Slack Status'], 'SENT');
 });
+
+test('audit and booking rows record qualification, the ad and the audit link', async (t) => {
+  const fake = fakeServices(t);
+  const tracking = { utm_source: 'facebook', utm_medium: 'paid_social', utm_campaign: 'Spring', utm_content: 'Ad 7', fbclid: 'click-7' };
+  await syncLead({ ...audit('qualified-audit-123456'), tracking,
+    details: { source: 'cleaning_business_audit', qualified: 'Yes', crewSize: '2 to 3', software: 'Jobber', pastInquiries: '200 to 500' } }, env);
+  await syncLead({ kind: 'booking', submissionId: 'booking-from-ad-123456', lead, pagePath: '/free-audit-ads', tracking,
+    details: { source: 'contact_form', auditSubmissionId: 'qualified-audit-123456' } }, env);
+  const row = fake.row('audit');
+  assert.equal(row.Qualified, 'Yes');
+  assert.equal(row.Software, 'Jobber');
+  assert.equal(row['Past Inquiries'], '200 to 500');
+  assert.equal(row['UTM Content'], 'Ad 7');
+  const booking = fake.row('booking');
+  assert.equal(booking['Audit Submission ID'], 'qualified-audit-123456');
+  assert.equal(booking['UTM Campaign'], 'Spring');
+  assert.equal(booking['Click ID'], 'click-7');
+  const alerts = fake.calls.filter((call) => call.url.includes('slack.com')).map((call) => call.body.blocks[0].text.text);
+  assert.match(alerts[0], /Qualified: Yes[\s\S]*Software: Jobber[\s\S]*Campaign: Spring \| Ad: Ad 7/);
+  assert.match(alerts[1], /Booked from audit: qualified-audit-123456/);
+});
+
+test('a sheet that has not gained the new columns yet still saves leads', async (t) => {
+  const fake = fakeServices(t);
+  for (const kind of ['audit', 'booking']) fake.books[sheetTabs(env)[kind]].headers = requiredHeaders(kind);
+  const result = await syncLead({ ...audit('old-sheet-audit-123456'), details: { qualified: 'Yes' } }, env);
+  assert.equal(result.saved, true);
+  assert.equal(fake.row('audit').Qualified, undefined);
+  assert.equal(fake.row('audit')['Submission ID'], 'old-sheet-audit-123456');
+});
+

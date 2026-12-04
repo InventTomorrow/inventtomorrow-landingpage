@@ -23,7 +23,7 @@ export function HomeSections() {
       <FaqSection faqs={HOME_FAQS} showAllLink />
       <FinalCtaSection
         title="How many cleans did you miss last month?"
-        body="Walk us through your calls, quotes and past clients. In 15 minutes we'll show you roughly how many cleans are slipping away and what they're worth."
+        body="Walk us through your calls, estimates and past clients. In 15 minutes we'll show you roughly how many cleans are slipping away and what they're worth."
         smallLine="Free, no pressure. You'll leave with the number either way."
         auditLabel="Find my missed jobs"
         callLabel="Book a 15 minute call"

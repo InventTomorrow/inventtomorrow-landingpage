@@ -24,8 +24,8 @@ export async function inspectDeployment({ baseUrl, commit, fetchImpl = fetch }) 
     if (!response.ok) throw new Error(`${route} returned HTTP ${response.status}.`);
     const html = await response.text();
     if (!html.includes(`name="deployment-commit" content="${commit}"`)) throw new Error(`${route} does not belong to the expected deployment.`);
-    if (!html.includes('Cleaning Business Audit') || !html.includes('Answer 16 quick questions') || !html.includes('Start my free audit') || /id=["']audit-chat-input["']/.test(html)) {
-      throw new Error(`${route} is not serving the current 16-question questionnaire.`);
+    if (!html.includes('Cleaning Business Audit') || !html.replaceAll('<!-- -->', '').includes('Answer 17 quick questions') || !html.includes('Start my free audit') || /id=["']audit-chat-input["']/.test(html)) {
+      throw new Error(`${route} is not serving the current 17-question questionnaire.`);
     }
     if (!response.headers.get('cache-control')?.includes('no-store')) throw new Error(`${route} is missing its no-store cache policy.`);
     return route;

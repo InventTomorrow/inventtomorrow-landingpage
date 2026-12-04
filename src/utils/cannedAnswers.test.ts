@@ -26,7 +26,7 @@ test('the most common questions have fixed answers', () => {
     'what is the guarantee': 'guarantee', 'how does the guarantee work': 'guarantee',
     'do I have to approve the messages?': 'approval', 'who writes the messages': 'approval',
     'do I need new software?': 'software', 'does it work with Jobber?': 'software', 'is it compatible with my CRM': 'software',
-    'What is Quote Revival?': 'quote-revival', 'how does missed call rescue work': 'missed-call-rescue',
+    'What is Estimate Revival?': 'estimate-revival', 'What is Quote Revival?': 'estimate-revival', 'how does missed call rescue work': 'missed-call-rescue',
     'tell me about 5 star engine': '5-star-engine', 'what is one inbox': 'one-inbox', 'Crew Updates': 'crew-updates',
     'what is 60 second response': '60-second-response', 'tell me about the 24/7 receptionist': 'receptionist',
   };
@@ -66,12 +66,12 @@ test('every fixed answer is short, plain, calm and accurate', () => {
   }
   // Facts that must stay exactly right.
   assert.match(cannedReply('is the audit free')!.answer, /free and takes 15 minutes/);
-  assert.match(cannedReply('what is the guarantee')!.answer, /at least 200 past enquiries or quotes/);
+  assert.match(cannedReply('what is the guarantee')!.answer, /at least 200 past inquiries or estimates/);
   assert.match(cannedReply('what is the guarantee')!.answer, /first 90 days/);
   assert.doesNotMatch(cannedReply('what is the guarantee')!.answer, /unconditional|guaranteed revenue/i);
   assert.equal(cannedReply('do I need new software')!.answer, "We'll check whether your current tools can support it during the audit.");
   assert.match(cannedReply('are you human')!.answer, /AI assistant/);
   assert.match(cannedReply('what is the 24/7 receptionist')!.answer, /AI voice/);
   assert.match(cannedReply('what is 5 star engine')!.answer, /AI drafted replies you approve/);
-  assert.match(cannedReply('what is quote revival')!.answer, /You approve every message first/);
+  assert.match(cannedReply('what is estimate revival')!.answer, /You approve every message first/);
 });

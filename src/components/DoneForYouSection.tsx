@@ -15,7 +15,7 @@ const OUR_PART: FocusItem[] = [
   { title: 'Connect your calendar and phone', icon: CalendarSync },
   { title: 'Write every message in your voice', icon: MessageSquareText },
   { title: 'Text back every missed call', icon: MessageSquareReply },
-  { title: 'Follow up on every quote', icon: Send },
+  { title: 'Follow up on every estimate', icon: Send },
   { title: 'Request a review after every clean', icon: Star },
   { title: 'Rebook past clients', icon: Repeat },
 ];

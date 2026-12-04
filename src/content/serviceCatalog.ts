@@ -14,7 +14,7 @@ export interface ServiceSummary {
 
 export const SERVICE_GROUPS = [
   { title: 'Win the lead', id: 'win-the-lead', description: 'Be there when a new customer reaches out.' },
-  { title: 'Book the job', id: 'book-the-job', description: 'Keep every quote moving towards a decision.' },
+  { title: 'Book the job', id: 'book-the-job', description: 'Keep every estimate moving towards a decision.' },
   { title: 'Run the job', id: 'run-the-job', description: 'Keep clients and crew ready for every clean.' },
   { title: 'Get paid', id: 'get-paid', description: 'Follow up invoices without the awkward chasing.' },
   { title: 'Bring them back', id: 'bring-them-back', description: 'Build reviews, regulars and referrals.' },
@@ -82,7 +82,7 @@ export const SERVICE_CATALOG: ServiceSummary[] = [
     "summary": "Customers see your price and book online.",
     "meta": {
       "path": "/services/online-booking",
-      "title": "Online Booking and Instant Quotes for Cleaning Companies | Invent Tomorrow",
+      "title": "Online Booking and Instant Estimates for Cleaning Companies | Invent Tomorrow",
       "description": "Let customers see their price and book a clean online, using your prices and your calendar. Set up and run for your cleaning company."
     }
   },
@@ -100,29 +100,29 @@ export const SERVICE_CATALOG: ServiceSummary[] = [
     }
   },
   {
-    "title": "Quote Chaser",
-    "path": "/services/quote-chaser",
+    "title": "Estimate Chaser",
+    "path": "/services/estimate-chaser",
     "group": "Book the job",
     "tier": "core",
     "ai": false,
-    "summary": "Follow up on every quote, until it's a yes or no.",
+    "summary": "Follow up on every estimate, until it's a yes or no.",
     "meta": {
-      "path": "/services/quote-chaser",
-      "title": "Cleaning Quote Follow Up, Done for You | Invent Tomorrow",
-      "description": "Every cleaning quote followed up until it's a yes or a no, in your voice. Most quotes don't get rejected. They get forgotten."
+      "path": "/services/estimate-chaser",
+      "title": "Cleaning Estimate Follow Up, Done for You | Invent Tomorrow",
+      "description": "Every cleaning estimate followed up until it's a yes or a no, in your voice. Most estimates don't get rejected. They get forgotten."
     }
   },
   {
-    "title": "Quote Revival",
-    "path": "/services/quote-revival",
+    "title": "Estimate Revival",
+    "path": "/services/estimate-revival",
     "group": "Book the job",
     "tier": "core",
     "ai": false,
-    "summary": "Turn old quotes into new booked jobs.",
+    "summary": "Turn old estimates into new booked jobs.",
     "meta": {
-      "path": "/services/quote-revival",
-      "title": "Turn Old Cleaning Quotes Into Booked Jobs | Invent Tomorrow",
-      "description": "We contact the old quotes and inquiries sitting in your system and turn them into booked jobs. One campaign booked 13 new jobs from old inquiries."
+      "path": "/services/estimate-revival",
+      "title": "Turn Old Cleaning Estimates Into Booked Jobs | Invent Tomorrow",
+      "description": "We contact the old estimates and inquiries sitting in your system and turn them into booked jobs. One campaign booked 13 new jobs from old inquiries."
     }
   },
   {

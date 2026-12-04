@@ -66,7 +66,7 @@ export const POSTS: Post[] = [
       { type: 'h2', text: 'Pick the conversation up with an answer' },
       {
         type: 'p',
-        text: 'When you get a break, you already know what they need. Reply with available times or a rough quote instead of "How can I help?" Every message that moves things forward makes it easier for them to say yes.',
+        text: 'When you get a break, you already know what they need. Reply with available times or a rough estimate instead of "How can I help?" Every message that moves things forward makes it easier for them to say yes.',
       },
       { type: 'h2', text: 'Make it automatic' },
       {
@@ -80,11 +80,11 @@ export const POSTS: Post[] = [
     ],
   },
   {
-    slug: 'follow-up-on-cleaning-quotes',
-    title: 'How to follow up on a cleaning quote without being pushy',
+    slug: 'follow-up-on-cleaning-estimates',
+    title: 'How to follow up on a cleaning estimate without being pushy',
     description:
-      "Most quotes don't get a no. They get forgotten. Here's a simple, friendly follow up plan you can start using today.",
-    category: 'Quotes',
+      "Most estimates don't get a no. They get forgotten. Here's a simple, friendly follow up plan you can start using today.",
+    category: 'Estimates',
     image: {
       src: '/images/blog/quote-follow-ups.webp',
       alt: 'Two cleaning professionals checking a mobile device together.',
@@ -105,7 +105,7 @@ export const POSTS: Post[] = [
       {
         type: 'ol',
         items: [
-          'Same day: send the quote by text as well as email, with one line on what is included.',
+          'Same day: send the estimate by text as well as email, with one line on what is included.',
           'Two days later: a short check in asking if they have any questions.',
           'About a week later: offer a specific date you have open.',
           'Two weeks later: a friendly last note that leaves the door open.',
@@ -113,14 +113,14 @@ export const POSTS: Post[] = [
       },
       { type: 'h2', text: 'What to say' },
       { type: 'p', text: 'Keep each message short and make it easy to reply. A few examples:' },
-      { type: 'message', text: 'Hi Jen, just checking you got the quote for your deep clean. Any questions I can answer?' },
+      { type: 'message', text: 'Hi Jen, just checking you got the estimate for your deep clean. Any questions I can answer?' },
       {
         type: 'message',
         text: "Hi Jen, we've had an opening come up next Thursday morning. Would you like me to hold it for your deep clean?",
       },
       {
         type: 'message',
-        text: "Hi Jen, I won't keep messaging, but your quote is here whenever you're ready. Just reply to this text and we'll find you a time.",
+        text: "Hi Jen, I won't keep messaging, but your estimate is here whenever you're ready. Just reply to this text and we'll find you a time.",
       },
       { type: 'h2', text: 'What not to do' },
       {
@@ -132,14 +132,14 @@ export const POSTS: Post[] = [
           'Stop as soon as they say no, and thank them.',
         ],
       },
-      { type: 'h2', text: "Don't forget your old quotes" },
+      { type: 'h2', text: "Don't forget your old estimates" },
       {
         type: 'p',
-        text: 'Quotes from months ago are still worth a message, especially before busy seasons like spring cleaning or the end of a school term. A short "We have openings next week, still interested?" can bring back customers who simply forgot.',
+        text: 'Estimates from months ago are still worth a message, especially before busy seasons like spring cleaning or the end of a school term. A short "We have openings next week, still interested?" can bring back customers who simply forgot.',
       },
       {
         type: 'p',
-        text: 'This is what our Quote Chaser and Quote Revival do: every estimate gets followed up, and old quotes get a second chance, without you having to remember who to message.',
+        text: 'This is what our Estimate Chaser and Estimate Revival do: every estimate gets followed up, and old estimates get a second chance, without you having to remember who to message.',
       },
     ],
   },

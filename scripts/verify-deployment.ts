@@ -55,9 +55,10 @@ const legalPaths = new Set(LEGAL_DOCS.map((doc) => doc.path));
 const adsLinks = [...ads.matchAll(/<a\b[^>]*href="(\/(?!\/)[^"#?]*)/g)].map(([, href]) => href);
 assert.ok(adsLinks.every((href) => href === '/' || legalPaths.has(href)), `Ads page must link only to its brand home and legal pages, found: ${adsLinks.join(', ')}`);
 assert.ok(ads.includes('content="noindex"'), 'Ads page must not be indexed');
+assert.ok(!ads.includes('book=1') && !ads.includes('aria-label="Free audit request"'), 'Ads page must offer only the audit until the report is shown');
 for (const html of [ads, audit]) {
   assert.ok(html.includes('Cleaning Business Audit'), 'Both audit pages must describe the cleaning-business audit');
-  assert.ok(html.includes('Answer 16 quick questions'), 'Both audit pages must introduce the complete questionnaire');
+  assert.ok(html.replaceAll('<!-- -->', '').includes('Answer 17 quick questions'), 'Both audit pages must introduce the complete questionnaire');
   assert.ok(/<button[^>]*>Start my free audit<\/button>/.test(html), 'Both audit pages must start the questionnaire');
   assert.ok(!html.includes('id="audit-chat-input"'), 'The old chat composer must not replace the questionnaire');
   for (const stage of ['Your Business', 'Missed Calls &amp; Response Time', 'Follow-Ups &amp; Unused Leads', 'Business Value &amp; Readiness']) {

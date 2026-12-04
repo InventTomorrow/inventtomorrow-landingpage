@@ -20,8 +20,8 @@ const LEAKS = [
   {
     icon: FileText,
     scene: ForgottenQuoteScene,
-    title: 'The Forgotten Quote',
-    text: 'You send a quote but never follow up.',
+    title: 'The Forgotten Estimate',
+    text: 'You send an estimate but never follow up.',
   },
 ];
 
@@ -69,7 +69,7 @@ export function LeaksAndMythSection() {
           <p className="text-xs font-semibold text-body">The Myth</p>
           <h3 className="mt-3 text-2xl sm:text-3xl font-bold text-primary">&ldquo;You Just Need More Leads.&rdquo;</h3>
           <p className="mt-4 text-base text-body">
-            Missed calls. Unanswered quotes. Lost cleaning jobs. While you're paying for more leads, your competitors are booking your customers.
+            Missed calls. Unanswered estimates. Lost cleaning jobs. While you're paying for more leads, your competitors are booking your customers.
           </p>
           <p className="mt-4 text-base font-semibold text-primary">
             Stop losing jobs. Start booking more.

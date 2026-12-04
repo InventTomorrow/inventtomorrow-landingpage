@@ -97,7 +97,7 @@ test('typed numbers map to the same ranges as the buttons, without asking the AI
     assert.deepEqual(interpretAuditReply(step, text), { kind: 'repeat' }, `${step}: ${text}`);
   }
   // A real question goes to the AI; the chat then repeats the waiting question.
-  for (const [step, text] of [[1, 'What counts as a missed call?'], [3, 'how much do you charge?'], [2, 'My quotes go quiet']] as const) {
+  for (const [step, text] of [[1, 'What counts as a missed call?'], [3, 'how much do you charge?'], [2, 'My estimates go quiet']] as const) {
     assert.deepEqual(interpretAuditReply(step, text), { kind: 'ask' }, `${step}: ${text}`);
   }
 });

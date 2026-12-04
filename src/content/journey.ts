@@ -23,7 +23,7 @@ export const JOURNEY_STAGES: JourneyStage[] = [
     icon: MessageSquareText,
   },
   {
-    title: 'Quotes followed up',
+    title: 'Estimates followed up',
     text: 'Keep interested customers from becoming forgotten conversations.',
     points: ['Send timely reminders', 'Track replies', 'Stop chasing once they decide'],
     icon: FileText,

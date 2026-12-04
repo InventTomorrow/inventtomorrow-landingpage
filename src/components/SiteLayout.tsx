@@ -1,6 +1,8 @@
 import { LazyMotion, MotionConfig } from 'motion/react';
-import { Link, Navigate, Route, Routes, useMatch } from 'react-router';
+import { useEffect } from 'react';
+import { Link, Navigate, Route, Routes, useLocation, useMatch } from 'react-router';
 import { LEGAL_DOCS } from '../content/legal';
+import { trackPageView } from '../utils/metaPixel';
 import { AUDIT_ADS_PATH, AUDIT_PATH } from '../utils/navigation';
 import {
   AboutPage,
@@ -36,6 +38,8 @@ const loadMotionFeatures = () => import('../utils/motionFeatures').then((module)
 export function SiteLayout() {
   const auditMatch = useMatch({ path: AUDIT_PATH, end: true });
   const isAdsPage = Boolean(useMatch({ path: AUDIT_ADS_PATH, end: true }));
+  const { pathname } = useLocation();
+  useEffect(() => { trackPageView(); }, [pathname]);
   const isAuditPage = Boolean(auditMatch) || isAdsPage;
 
   return (

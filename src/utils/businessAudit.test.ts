@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { handleAudit } from '../../server/audit';
 import {
-  BUSINESS_AUDIT_QUESTIONS, BUSINESS_AUDIT_STAGES, businessAuditResponses,
+  auditQualification, BUSINESS_AUDIT_QUESTIONS, BUSINESS_AUDIT_STAGES, businessAuditResponses,
   businessAuditSubmissionText, isBusinessAuditStageComplete, parseBusinessAuditAnswers, NO_RELIABLE_ESTIMATE,
   type BusinessAuditAnswers,
 } from './businessAudit';
@@ -10,15 +11,15 @@ import {
 const completeAnswers = (): BusinessAuditAnswers => Object.fromEntries(BUSINESS_AUDIT_QUESTIONS.map((question) =>
   [question.id, question.maxSelections ? question.options.slice(0, 2) : question.options[0]]));
 
-test('the cleaning questionnaire preserves the supplied four steps, 16 IDs, order and individual answer options', () => {
+test('the cleaning questionnaire keeps four steps with the qualifying questions first, and every answer option', () => {
   assert.deepEqual(BUSINESS_AUDIT_STAGES.map((stage) => stage.title), [
     'Your Business', 'Missed Calls & Response Time', 'Follow-Ups & Unused Leads', 'Business Value & Readiness',
   ]);
-  assert.ok(BUSINESS_AUDIT_STAGES.every((stage) => stage.questions.length === 4));
+  assert.deepEqual(BUSINESS_AUDIT_STAGES.map((stage) => stage.questions.length), [6, 4, 3, 4]);
   assert.deepEqual(BUSINESS_AUDIT_QUESTIONS.map((question) => question.id), [
-    'A1', 'A2', 'A3', 'A12', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A13', 'E1', 'E2', 'E3', 'A17',
+    'A1', 'A4', 'A10', 'A2', 'A3', 'A12', 'A5', 'A6', 'A7', 'A8', 'A9', 'A11', 'A13', 'E1', 'E2', 'E3', 'A17',
   ]);
-  assert.deepEqual(BUSINESS_AUDIT_QUESTIONS.map((question) => question.options.length), [4, 4, 6, 4, 5, 4, 5, 5, 4, 5, 4, 5, 4, 3, 5, 4]);
+  assert.deepEqual(BUSINESS_AUDIT_QUESTIONS.map((question) => question.options.length), [4, 6, 5, 4, 6, 4, 5, 4, 5, 5, 4, 4, 5, 4, 3, 5, 4]);
   assert.equal(BUSINESS_AUDIT_QUESTIONS.find((question) => question.id === 'A12')?.options[2], '$181 to $250');
   for (const question of BUSINESS_AUDIT_QUESTIONS) {
     for (const option of question.options) {
@@ -42,7 +43,7 @@ test('lead sources require one or two distinct allowed selections and all steps 
   assert.equal(isBusinessAuditStageComplete({}, 0), false);
   assert.equal(isBusinessAuditStageComplete(completeAnswers(), 4), false);
   for (let index = 0; index < 4; index++) assert.equal(isBusinessAuditStageComplete(completeAnswers(), index), true);
-  assert.throws(() => businessAuditResponses({}), /all 16/);
+  assert.throws(() => businessAuditResponses({}), /all 17/);
   assert.deepEqual(parseBusinessAuditAnswers({ ...completeAnswers(), unrelated: 'ignored' }), completeAnswers());
 });
 
@@ -50,7 +51,7 @@ test('report input retains every question, ID and selected answer without creati
   const answers = completeAnswers();
   const responses = businessAuditResponses(answers);
   const text = businessAuditSubmissionText('Bright Home Cleaning', answers);
-  assert.equal(responses.length, 16);
+  assert.equal(responses.length, 17);
   responses.forEach((response, index) => {
     assert.equal(response.number, index + 1);
     assert.deepEqual(response.answer, answers[response.id]);
@@ -58,6 +59,59 @@ test('report input retains every question, ID and selected answer without creati
   });
   assert.match(text, /Google or Google Maps; Referrals/);
   assert.doesNotMatch(text, /Overall score|forecast|guaranteed revenue/);
+});
+
+test('only a list under 200 past inquiries disqualifies; an unknown size is flagged to confirm', () => {
+  const expected = { 'Under 100': 'not_qualified', '100 to 200': 'not_qualified', '200 to 500': 'qualified', 'More than 500': 'qualified', 'No idea': 'unconfirmed' };
+  for (const [answer, qualification] of Object.entries(expected)) {
+    assert.equal(auditQualification({ ...completeAnswers(), A10: answer }), qualification, answer);
+  }
+});
+
+test('the audit reports qualification and sends matching Meta events only for the leads that earned them', async (t) => {
+  const metaEnv = { ...env, META_PIXEL_ID: '123456789012345', META_CAPI_ACCESS_TOKEN: 'private-meta-token' };
+  for (const [index, [answer, qualification, names]] of ([
+    ['100 to 200', 'not_qualified', ['Lead']],
+    ['200 to 500', 'qualified', ['Lead', 'QualifiedLead']],
+    ['No idea', 'unconfirmed', ['Lead', 'QualifiedLead']],
+  ] as const).entries()) {
+    let sent: any;
+    t.mock.method(globalThis, 'fetch', async (url: string | URL | Request, options?: RequestInit) => {
+      if (String(url).endsWith('/chat/completions')) return modelResponse();
+      assert.equal(String(url), 'https://graph.facebook.com/v26.0/123456789012345/events');
+      assert.equal((options?.headers as Record<string, string>).Authorization, 'Bearer private-meta-token');
+      sent = JSON.parse(String(options?.body));
+      return Response.json({ events_received: sent.data.length });
+    });
+    const submissionId = 'business-meta-test-00000' + index;
+    const result = await handleAudit({ ...request(), submissionId, answers: { ...completeAnswers(), A10: answer }, businessName: 'Meta ' + index,
+      meta: { fbp: 'fb.1.1700000000000.123', fbc: 'not a cookie' }, eventSourceUrl: 'https://www.inventtomorrow.pro/free-audit-ads?utm_source=facebook' },
+      `business-audit-${++requestNumber}`, metaEnv, undefined, { userAgent: 'Test Browser' });
+    assert.equal(result.body.qualification, qualification);
+    assert.deepEqual(sent.data.map((event: any) => event.event_name), names);
+    assert.ok(sent.data.every((event: any) => event.event_id === submissionId && event.action_source === 'website'));
+    assert.equal(sent.data[0].user_data.em[0], createHash('sha256').update('dana@example.com').digest('hex'));
+    assert.equal(sent.data[0].user_data.fbp, 'fb.1.1700000000000.123');
+    assert.equal(sent.data[0].user_data.fbc, undefined);
+    assert.equal(sent.data[0].user_data.client_user_agent, 'Test Browser');
+    assert.doesNotMatch(JSON.stringify(sent), /dana@example.com|private-meta-token/);
+    t.mock.restoreAll();
+  }
+});
+
+test('a Meta outage never fails the audit, and nothing is sent without a token', async (t) => {
+  const urls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string | URL | Request) => {
+    urls.push(String(url));
+    if (String(url).endsWith('/chat/completions')) return modelResponse();
+    throw new Error('Meta is down');
+  });
+  const down = await handleAudit({ ...request(), businessName: 'Meta outage' }, `business-audit-${++requestNumber}`,
+    { ...env, META_PIXEL_ID: '123456789012345', META_CAPI_ACCESS_TOKEN: 'token' });
+  assert.equal(down.status, 200);
+  urls.length = 0;
+  await handleAudit({ ...request(), businessName: 'Meta disabled' }, `business-audit-${++requestNumber}`, { ...env, META_PIXEL_ID: '123456789012345' });
+  assert.ok(urls.every((url) => url.endsWith('/chat/completions')));
 });
 
 const request = () => ({

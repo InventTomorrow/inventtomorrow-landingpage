@@ -4,7 +4,7 @@ import { inspectDeployment } from './verify-live-deployment.mjs';
 
 const commit = 'a'.repeat(40);
 const headers = { 'Cache-Control': 'no-store, max-age=0, must-revalidate' };
-const currentHtml = `<meta name="deployment-commit" content="${commit}"><h1>Cleaning Business Audit</h1><p>Answer 16 quick questions</p><button>Start my free audit</button>`;
+const currentHtml = `<meta name="deployment-commit" content="${commit}"><h1>Cleaning Business Audit</h1><p>Answer 17 quick questions</p><button>Start my free audit</button>`;
 function serving(changes = {}) {
   return async (url) => {
     if (url.pathname === '/release.json') return changes.manifestResponse ?? Response.json({ commitSha: commit, auditExperience: 'cleaning-business-audit-v1', ...changes.manifest }, { headers });

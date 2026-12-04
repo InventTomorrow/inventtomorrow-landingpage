@@ -124,7 +124,7 @@ export function buildHeadTags(meta: PageMeta, options: { ogType: 'website' | 'ar
     `<meta name="description" content="${description}" />`,
     isIndexable ? `<link rel="canonical" href="${url}" />` : '<meta name="robots" content="noindex" />',
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
-    `<meta property="og:locale" content="en_GB" />`,
+    `<meta property="og:locale" content="en_US" />`,
     `<meta property="og:type" content="${options.ogType}" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,

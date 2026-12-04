@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { SHEET_HEADERS, sheetRange, sheetTabs, sheetsAccessToken, sheetsConfigurationStatus, sheetsRequest,
+import { requiredHeaders, sheetRange, sheetTabs, sheetsAccessToken, sheetsConfigurationStatus, sheetsRequest,
   type LeadIntegrationEnv, type LeadKind } from './leadIntegrations.ts';
 
 interface CheckInput { timestamp: string; nonce: string; expectedConfig: string; signature: string }
@@ -39,7 +39,7 @@ export async function checkProductionSheets(raw: unknown, env: LeadIntegrationEn
       const data = await sheetsRequest(env, token, `/values/${encodeURIComponent(sheetRange(tab, '1:1'))}`, signal);
       const headers = (data.values?.[0] || []).map((value: unknown) => String(value).trim());
       const nonempty = headers.filter(Boolean);
-      tabs.push({ kind, ready: new Set(nonempty).size === nonempty.length && SHEET_HEADERS[kind].every(header => headers.includes(header)) });
+      tabs.push({ kind, ready: new Set(nonempty).size === nonempty.length && requiredHeaders(kind).every(header => headers.includes(header)) });
     }
     return { status: 200, body: { configuration, matchesExpected, googleAccess: true, tabs } };
   } catch (error) {

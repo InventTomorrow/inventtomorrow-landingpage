@@ -12,8 +12,8 @@ export const READINESS_STAGES = [
       'Lead details reach your CRM without anyone retyping them.',
     ],
     opportunity: 'Connect your lead capture and first reply',
-    recommendation: 'Bring enquiries into your CRM automatically, send a timely first reply, and build a repeatable process for reusing content.',
-    maintain: 'Review response times and CRM handoffs regularly, and test which reused content brings the strongest enquiries.',
+    recommendation: 'Bring inquiries into your CRM automatically, send a timely first reply, and build a repeatable process for reusing content.',
+    maintain: 'Review response times and CRM handoffs regularly, and test which reused content brings the strongest inquiries.',
   },
   {
     id: 'sales', title: 'Sales',

@@ -68,7 +68,7 @@ export function HeroSection() {
             transition={{ duration: 0.6, delay: 0.22, ease }}
             className="mt-5 max-w-[52ch] text-pretty text-base leading-relaxed text-ink sm:text-lg"
           >
-            Missed calls, forgotten quotes, and past clients mean lost jobs. We follow up and win them back for you.
+            Missed calls, forgotten estimates, and past clients mean lost jobs. We follow up and win them back for you.
           </m.p>
 
           <p className="mt-5 flex max-w-full items-start gap-3 rounded-xl bg-accent-soft px-4 py-3 font-display text-base font-semibold leading-snug text-primary sm:text-lg">
@@ -110,7 +110,7 @@ export function HeroSection() {
             ))}
           </m.ul>
           <p className="mt-6 max-w-full border-l-2 border-accent pl-3 text-sm leading-relaxed text-primary">
-            <TextLink to="/our-work/old-leads-revenue-recovery">13 new jobs booked from 237 old enquiries</TextLink>
+            <TextLink to="/our-work/old-leads-revenue-recovery">13 new jobs booked from 237 old inquiries</TextLink>
           </p>
         </div>
       </div>
