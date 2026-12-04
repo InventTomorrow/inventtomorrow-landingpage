@@ -24,7 +24,7 @@ const TYPES = [
       alt: 'A cleaning team vacuuming, wiping desks and cleaning windows in an office.',
     },
     text: 'Keep client communication and team handoffs consistent.',
-    tags: ['Site visit reminders', 'Quote follow ups', 'Job and client updates'],
+    tags: ['Site visit reminders', 'Estimate follow ups', 'Job and client updates'],
     icon: Building2,
   },
   {
@@ -34,7 +34,7 @@ const TYPES = [
       alt: 'Cleaners scrubbing floors and wiping surfaces in a room with moving boxes.',
     },
     text: 'Keep urgent inquiries and single jobs moving.',
-    tags: ['Quote details', 'Booking confirmations', 'Access instructions'],
+    tags: ['Estimate details', 'Booking confirmations', 'Access instructions'],
     icon: KeyRound,
   },
   {

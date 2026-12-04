@@ -61,10 +61,10 @@ test('the approved preview uses scope labels, a 16:9 image and one real detail l
     <MemoryRouter><LazyMotion features={domAnimation}><CaseStudyCard study={study} /></LazyMotion></MemoryRouter>,
   );
   assert.match(html, /CLIENT STORY · CLEANING SERVICES/);
-  assert.match(html, /Just About Cleaning: Fixing Lead and Quote Follow Up/);
-  assert.match(html, /Leads were coming in, but some never reached the right place and quotes went unchased\./);
+  assert.match(html, /Just About Cleaning: Fixing Lead and Estimate Follow Up/);
+  assert.match(html, /Leads were coming in, but some never reached the right place and estimates went unchased\./);
   assert.match(html, /Lead capture/);
-  assert.match(html, /Quote tracking/);
+  assert.match(html, /Estimate tracking/);
   assert.match(html, /Scheduled follow ups/);
   assert.match(html, /View case study/);
   assert.match(html, /aspect-video/);
@@ -72,7 +72,7 @@ test('the approved preview uses scope labels, a 16:9 image and one real detail l
   assert.match(html, /focus-visible:outline/);
   assert.equal((html.match(/<a\s/g) ?? []).length, 1);
   assert.ok(html.includes(`href="${storyPath}"`));
-  assert.doesNotMatch(html, /<dl|~2 weeks|Quote acceptance routes connected|Average first reply/);
+  assert.doesNotMatch(html, /<dl|~2 weeks|Estimate acceptance routes connected|Average first reply/);
   assert.match(renderPage('/our-work', '/our-work', OurWorkPage), /grid grid-cols-1 gap-5 md:grid-cols-2/);
 });
 
@@ -115,11 +115,11 @@ test('the detail route has one H1 and the approved section order without empty e
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
   const headings = [...html.matchAll(/<h[12]\b[^>]*>(.*?)<\/h[12]>/g)].map((match) => match[1].replace(/<[^>]*>/g, '').trim());
   assert.deepEqual(headings, [
-    'How We Rebuilt Lead and Quote Follow Up for Just About Cleaning',
+    'How We Rebuilt Lead and Estimate Follow Up for Just About Cleaning',
     'What Changed in Their Daily Process',
     'Leads Were Coming In. Follow Ups Were Falling Through.',
     'Where the Existing Process Was Breaking Down',
-    'A Clearer System for Every Lead and Quote',
+    'A Clearer System for Every Lead and Estimate',
     'How the Follow Up Process Works Now',
     'Less Guesswork. Better Visibility. More Consistent Follow Up.',
     'Tools Used in the Rebuild',
@@ -147,7 +147,7 @@ test('historical numbers stay in context and follow-up has distinct accepted and
   assert.match(html, /If pending/);
   assert.match(html, /When the lead replies → automated messages stop/);
   assert.match(html, /Phone and Bark leads use the separate manual entry flow/);
-  assert.match(html, /Other enquiry sources included Bark and phone calls\./);
+  assert.match(html, /Other inquiry sources included Bark and phone calls\./);
   assert.match(html, /operational improvements delivered, not claims about financial results after launch/);
   assert.doesNotMatch(html, /Illustrative image/);
   assert.doesNotMatch(html, /AI-powered|zero leads lost|hours saved|more bookings|recovered revenue/);

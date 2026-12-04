@@ -299,7 +299,7 @@ type Lead = { name?: string; businessName?: string; email?: string; phone?: stri
 
 const EXTRACT_PROMPT = `You read a chat between a website visitor and an assistant for a cleaning business service. Extract the details the VISITOR has typed. Reply with JSON only, in this shape:
 {"name": string|null, "businessName": string|null, "email": string|null, "phone": string|null, "mainConcern": string|null}
-Rules: use only what the visitor actually wrote; use null for anything not given, skipped or unclear. "name" is the visitor's own name, never their company. "businessName" is their cleaning company's name. "phone" exactly as written. "mainConcern" is one short line (under 20 words) saying what they want help with, for example missed calls, cold quotes, follow ups, reviews or repeat bookings, plus any detail they gave such as team size or software; null if they have not said. Asking for an audit, a call or a booking is NOT a concern, so use null for that.`;
+Rules: use only what the visitor actually wrote; use null for anything not given, skipped or unclear. "name" is the visitor's own name, never their company. "businessName" is their cleaning company's name. "phone" exactly as written. "mainConcern" is one short line (under 20 words) saying what they want help with, for example missed calls, cold estimates, follow ups, reviews or repeat bookings, plus any detail they gave such as team size or software; null if they have not said. Asking for an audit, a call or a booking is NOT a concern, so use null for that.`;
 
 // Reads the contact details the visitor has typed so far, so they can be saved as soon as they are given.
 // Every value is checked against the visitor's own words, so nothing invented can be saved.

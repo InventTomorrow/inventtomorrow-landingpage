@@ -129,7 +129,7 @@ export function ServicesMenu({ disabled = false }: { disabled?: boolean }) {
                   className="aspect-video w-full bg-primary object-cover"
                 />
                 <p className="mt-5 font-display text-xl font-medium leading-snug tracking-tight">{featuredImage.headline}</p>
-                <p className="mt-2 text-sm leading-relaxed text-ink">{featuredService?.summary ?? 'Simple systems for every step, from the first enquiry to the next booking.'}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink">{featuredService?.summary ?? 'Simple systems for every step, from the first inquiry to the next booking.'}</p>
                 <span className="mt-6 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-primary transition-colors group-hover:text-accent">
                   {featuredService ? 'Explore this service' : 'Explore all services'}<ArrowRight className="size-4 text-accent transition-transform duration-300 ease-out group-hover:translate-x-1 motion-reduce:transform-none" aria-hidden="true" />
                 </span>

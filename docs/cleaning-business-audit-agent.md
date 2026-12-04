@@ -20,7 +20,7 @@ not applied to these answers; no replacement scoring rubric has been supplied.
 ## Submission and delivery
 
 The form posts `mode: cleaning_business_audit` to `/api/audit`. The server
-validates all 16 answers and the contact fields, then calls KobiLLM with the supplied
+validates all 17 answers and the contact fields, then calls KobiLLM with the supplied
 report instructions as a system message and a separate JSON data message containing
 only the business name and the ordered questions and answers. Contact names,
 emails, roles, tracking, and internal data are not sent to the model.

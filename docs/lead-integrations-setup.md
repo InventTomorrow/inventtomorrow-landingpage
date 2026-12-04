@@ -177,3 +177,8 @@ API references: [Sheets append](https://developers.google.com/workspace/sheets/a
 [Sheets update](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/update),
 [Google scopes](https://developers.google.com/workspace/sheets/api/scopes), and
 [Slack chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/).
+
+## Meta ad tracking and campaign columns
+
+Run `npm run setup:sheets` once to add the qualification, UTM and `Audit Submission ID` columns.
+Meta environment variables and testing are described in [meta-ads-tracking.md](meta-ads-tracking.md).

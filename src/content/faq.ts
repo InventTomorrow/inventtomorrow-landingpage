@@ -7,7 +7,7 @@ export interface Faq {
 export const ALL_FAQS: Faq[] = [
   {
     q: 'What can your system handle?',
-    a: 'Inquiry replies, quote follow ups, appointment reminders, team updates, payment reminders and messages after a job. Your audit helps identify the right starting point.',
+    a: 'Inquiry replies, estimate follow ups, appointment reminders, team updates, payment reminders and messages after a job. Your audit helps identify the right starting point.',
   },
   {
     q: 'Will it work with my current tools?',
@@ -35,7 +35,7 @@ export const ALL_FAQS: Faq[] = [
   },
   {
     q: 'How much does it cost?',
-    a: 'Founding clients pay $1,272 to set up (or two payments of $636) and $345 a month, locked for life. There are 5 founding spots, closing on 15 January 2027 or when all 5 are taken.',
+    a: 'Founding clients pay $1,272 to set up (or two payments of $636) and $345 a month, locked for life. There are 5 founding spots, closing on January 15, 2027 or when all 5 are taken.',
   },
   {
     q: 'What happens if something stops working?',
@@ -47,7 +47,7 @@ export const ALL_FAQS: Faq[] = [
   },
   {
     q: 'How fast will I see results?',
-    a: 'Missed calls and new enquiries get replies from the day you go live. Quote Revival starts sending that same day. We agree your setup timeline before work begins. The guarantee is measured at day 90.',
+    a: 'Missed calls and new inquiries get replies from the day you go live. Estimate Revival starts sending that same day. We agree your setup timeline before work begins. The guarantee is measured at day 90.',
   },
   {
     q: "What if it doesn't work?",

@@ -16,14 +16,14 @@ const PERKS = [
 ];
 
 const BONUSES = [
-  { title: 'Old Quote Import and Clean Up', text: 'We pull out and clean up your old quotes.' },
+  { title: 'Old Estimate Import and Clean Up', text: 'We pull out and clean up your old estimates.' },
   { title: 'Voice Matched Reply Library', text: '40 ready answers to customer questions, written in your voice.' },
   { title: 'Weekly Booked Jobs Scoreboard', text: 'A weekly scoreboard of the jobs we booked you.' },
   { title: 'Google Business Profile Booking Tune Up', text: 'A Google Business Profile tune up for bookings.' },
 ];
 
 const GUARANTEE_CONDITIONS = [
-  'At least 200 past enquiries or quotes we can contact.',
+  'At least 200 past inquiries or estimates we can contact.',
   'Approve messages within 48 hours.',
   'Reply to leads we hand you within 1 business day.',
 ];
@@ -88,7 +88,7 @@ export function FoundingOfferSection() {
               ))}
             </ul>
             <p className="mt-5 text-sm leading-relaxed">
-              In return, your results become our next case study. Spots close on 15 January so your follow up is running ahead of the spring rush.
+              In return, your results become our next case study. Spots close on January 15 so your follow up is running ahead of the spring rush.
             </p>
             <CtaButton to={AUDIT_PATH} className="mt-6 w-full min-w-0 whitespace-normal! px-4">
               Claim a founding spot

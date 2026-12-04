@@ -7,7 +7,7 @@ export interface LegalDoc {
   sections: { heading: string; text: string }[];
 }
 
-export const LAST_UPDATED = 'October 21, 2026';
+export const LAST_UPDATED = 'December 4, 2026';
 
 export const LEGAL_DOCS: LegalDoc[] = [
   {
@@ -28,6 +28,10 @@ export const LEGAL_DOCS: LegalDoc[] = [
       {
         heading: 'How information is shared',
         text: 'We may share information with service providers that help us host the site, schedule calls, communicate with you or operate our business. We do not sell personal information. We may disclose information when required by law or needed to protect rights, safety and security.',
+      },
+      {
+        heading: 'Advertising measurement',
+        text: 'We may use the Meta Pixel and Meta Conversions API to measure and improve our advertising. Meta may set or read cookies and receive information about pages visited and actions such as completing an audit or requesting a call, together with your IP address, browser details and ad click identifiers. When you submit a form, we may send Meta a hashed (scrambled) version of your email address, first name and phone number so it can match the action to an ad. You can limit this through your Meta ad preferences or by blocking cookies in your browser.',
       },
       {
         heading: 'Retention and security',

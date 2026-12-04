@@ -39,11 +39,11 @@ function card(title: string, content: string, number?: number) {
 // The optional image source is for local preview; outbound mail uses the inline CID.
 export function renderBusinessAuditEmail(report: BusinessAuditReport, imageSource = `cid:${AUDIT_EMAIL_IMAGE_CID}`) {
   const profile = [
-    ['Team size', report.business.teamSize], ['Monthly enquiries', report.business.monthlyEnquiries],
+    ['Team size', report.business.teamSize], ['Monthly inquiries', report.business.monthlyEnquiries],
     ['Main lead sources', report.business.leadSources.join(', ')], ['Standard clean', report.business.standardCleanPrice],
   ].map(([label, value]) => `<p style="margin:0 0 9px;font-family:${BODY_FONT};font-size:15px;line-height:1.6;overflow-wrap:anywhere;word-break:break-word;"><strong>${label}:</strong> ${escapeHtml(value)}</p>`).join('');
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="${AUDIT_EMAIL_BLUE}"><title>Your business audit — ${escapeHtml(report.businessName)}</title>
+<html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="${AUDIT_EMAIL_BLUE}"><title>Your business audit — ${escapeHtml(report.businessName)}</title>
 <!--[if !mso]><!--><style>
   @font-face{font-family:'DM Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url('https://www.inventtomorrow.pro/fonts/dm-sans-latin-9fea608a947e.woff2') format('woff2')}
   @font-face{font-family:'Outfit';font-style:normal;font-weight:500 700;font-display:swap;src:url('https://www.inventtomorrow.pro/fonts/outfit-latin-6c18d579fd87.woff2') format('woff2')}

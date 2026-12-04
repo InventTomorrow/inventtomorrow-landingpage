@@ -34,13 +34,13 @@ export interface Fix {
 // Each automation comes with a short example conversation so visitors can see what it actually does.
 export const FIXES: Fix[] = [
   {
-    title: 'Quote Revival',
-    problemTitle: 'Cold Quotes',
-    image: SERVICE_IMAGES['/services/quote-revival'],
-    text: 'Old quotes become booked jobs.',
+    title: 'Estimate Revival',
+    problemTitle: 'Cold Estimates',
+    image: SERVICE_IMAGES['/services/estimate-revival'],
+    text: 'Old estimates become booked jobs.',
     icon: RotateCcw,
     scene: {
-      trigger: 'Quote from March · no reply',
+      trigger: 'Estimate from March · no reply',
       triggerIcon: FileText,
       messages: [
         { from: 'us', text: 'Hi Sarah, it’s Bright Home Cleaning. You asked about a deep clean in March. We have openings next week. Still interested?' },
@@ -82,19 +82,19 @@ export const FIXES: Fix[] = [
     },
   },
   {
-    title: 'Quote Chaser',
+    title: 'Estimate Chaser',
     problemTitle: 'Missed Follow Ups',
-    image: SERVICE_IMAGES['/services/quote-chaser'],
+    image: SERVICE_IMAGES['/services/estimate-chaser'],
     text: 'Every estimate gets followed up, automatically.',
     icon: Send,
     scene: {
-      trigger: 'Quote sent · 3 days ago',
+      trigger: 'Estimate sent · 3 days ago',
       triggerIcon: FileText,
       messages: [
-        { from: 'us', text: 'Hi Jen, just checking in on your quote. Any questions I can answer?' },
+        { from: 'us', text: 'Hi Jen, just checking in on your estimate. Any questions I can answer?' },
         { from: 'them', text: 'Sorry, been busy. Let’s book it!' },
       ],
-      result: 'Quote accepted',
+      result: 'Estimate accepted',
     },
   },
   {

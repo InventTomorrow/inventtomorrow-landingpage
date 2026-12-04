@@ -64,7 +64,7 @@ export function HowItWorksPage() {
               <div className="aspect-[4/3] w-full overflow-hidden rounded-xl">
                 <img
                   src="/images/clear-roles-we-handle.webp"
-                  alt="A system handling customer replies, quotes, repeat bookings, and reviews."
+                  alt="A system handling customer replies, estimates, repeat bookings, and reviews."
                   width={900}
                   height={675}
                   loading="lazy"
@@ -74,7 +74,7 @@ export function HowItWorksPage() {
               </div>
               <h3 className="mt-4 font-display text-xl font-semibold text-primary">We Handle</h3>
               <ul className="mt-3 space-y-2.5 text-primary">
-                {['Reply to new inquiries', 'Follow up on quotes', 'Bring customers back'].map((item) => (
+                {['Reply to new inquiries', 'Follow up on estimates', 'Bring customers back'].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check className="mt-1 size-4 shrink-0 text-accent" aria-hidden="true" />
                     <span>{item}</span>

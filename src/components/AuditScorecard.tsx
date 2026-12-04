@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
-  BUSINESS_AUDIT_STAGES, isBusinessAuditStageComplete, isBusinessAuditAnswerValid,
+  auditQualification, BUSINESS_AUDIT_QUESTION_COUNT, BUSINESS_AUDIT_STAGES, isBusinessAuditStageComplete, isBusinessAuditAnswerValid,
   type BusinessAuditAnswers, type BusinessAuditReport as Report,
 } from '../utils/businessAudit';
 import { browserAttribution } from '../utils/attribution';
+import { metaFormContext, trackMetaEvent } from '../utils/metaPixel';
 import { getBrowserSessionId, newSessionId } from '../utils/sessionId';
 import { BusinessAuditReport } from './BusinessAuditReport';
 import { HeadingText } from './HeadingText';
@@ -32,6 +33,7 @@ export function AuditScorecard({ pagePath, onBackToIntro }: { pagePath: string; 
   const submitting = useRef(false);
   const submission = useRef({ key: '', id: '' });
   const stage = BUSINESS_AUDIT_STAGES[step];
+  const questionsBefore = BUSINESS_AUDIT_STAGES.slice(0, step).reduce((total, item) => total + item.questions.length, 0);
   const title = stage?.title ?? 'Your business audit is one step away.';
 
   useEffect(() => { headingRef.current?.focus(); }, [step, report]);
@@ -60,11 +62,13 @@ export function AuditScorecard({ pagePath, onBackToIntro }: { pagePath: string; 
       const response = await fetch('/api/audit', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'cleaning_business_audit', answers, ...contact, pagePath,
-          submissionId: submission.current.id, sessionId: getBrowserSessionId(), tracking: browserAttribution() }),
+          submissionId: submission.current.id, sessionId: getBrowserSessionId(), tracking: browserAttribution(), ...metaFormContext() }),
         signal: AbortSignal.timeout(115_000),
       });
       const data = await response.json() as { success?: boolean; submissionId?: string; report?: Report; reportEmailSent?: boolean; error?: string };
       if (!response.ok || data.success !== true || data.submissionId !== submission.current.id || !data.report) throw new Error(data.error || "We couldn't prepare your report. Please try again.");
+      trackMetaEvent('Lead', submission.current.id);
+      if (auditQualification(answers) !== 'not_qualified') trackMetaEvent('QualifiedLead', submission.current.id);
       setReport(data.report);
       setReportEmailSent(data.reportEmailSent === true);
     } catch (failure) {
@@ -76,7 +80,9 @@ export function AuditScorecard({ pagePath, onBackToIntro }: { pagePath: string; 
     }
   };
 
-  if (report) return <BusinessAuditReport report={report} email={contact.email.trim()} reportEmailSent={reportEmailSent} onReview={() => { setReport(null); setStep(0); }} />;
+  if (report) return <BusinessAuditReport report={report} email={contact.email.trim()} reportEmailSent={reportEmailSent}
+    qualification={auditQualification(answers)} contactName={contact.name.trim()} submissionId={submission.current.id} pagePath={pagePath}
+    onReview={() => { setReport(null); setStep(0); }} />;
 
   return (
     <section className={styles.card} aria-labelledby={`${id}-title`}>
@@ -95,7 +101,7 @@ export function AuditScorecard({ pagePath, onBackToIntro }: { pagePath: string; 
               const selectedOptions = Array.isArray(selected) ? selected : [];
               return (
                 <fieldset key={questionId} className={styles.question}>
-                  <legend>{step * 4 + questionIndex + 1}. {question.text}</legend>
+                  <legend>{questionsBefore + questionIndex + 1}. {question.text}</legend>
                   {question.maxSelections && <p id={`${questionId}-hint`} className={styles.questionHint}>Select up to two.</p>}
                   <div className={styles.options}>
                     {question.options.map((option, optionIndex) => (
@@ -140,7 +146,7 @@ export function AuditScorecard({ pagePath, onBackToIntro }: { pagePath: string; 
               </div>
             </fieldset>
             <p className={styles.notice}>Preview your findings on the next screen. Your full report is prepared for email. Read our <Link to="/privacy">privacy policy</Link>.</p>
-            {pending && <p role="status" className={styles.notice}>We’re reviewing your 16 answers and preparing your personalized report. This can take up to a minute.</p>}
+            {pending && <p role="status" className={styles.notice}>We’re reviewing your {BUSINESS_AUDIT_QUESTION_COUNT} answers and preparing your personalized report. This can take up to a minute.</p>}
           </>
         )}
         {error && <p role="alert" className={styles.error}>{error}</p>}

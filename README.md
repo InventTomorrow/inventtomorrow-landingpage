@@ -3,7 +3,7 @@
 React and Vite website with 35 prerendered pages, an AI assistant at `/api/chat`,
 and report and contact submissions at `/api/audit`. Gmail handles email directly.
 
-`/free-audit` and `/free-audit-ads` use the 16-question cleaning-business audit.
+`/free-audit` and `/free-audit-ads` use the 17-question cleaning-business audit.
 KobiLLM generates the personalized report; two findings display on the page and
 the complete report is emailed to the submitted lead. The ads page has a logo-only
 header, no navigation/footer, and `noindex`; it is excluded from site discovery.
@@ -92,7 +92,7 @@ the build; do not use `npm ci --omit=dev` for the deployment build.
 Release with `bash release.sh` from Git Bash. This runs `release-safe.sh`, which safely commits,
 tests, pushes and merges the release, waits for the intended Vercel project, then
 checks the exact commit on `https://www.inventtomorrow.pro`. A green GitHub status
-alone is insufficient: both live audit routes must show the 16-question
+alone is insufficient: both live audit routes must show the 17-question
 questionnaire and both API entry points must start correctly. If the live domain
 still points to an older build, the release stops instead of claiming success.
 

@@ -47,7 +47,7 @@ export function Footer() {
             <AccentHeading>Invent Tomorrow</AccentHeading>
             <p className="mt-4 font-display text-lg font-semibold text-white">Win back the jobs you already earned.</p>
             <p className="mt-3 max-w-sm text-base text-white/70">
-              We book cleaning companies extra jobs from the calls, quotes and past clients they already have. Done for you, and guaranteed.
+              We book cleaning companies extra jobs from the calls, estimates and past clients they already have. Done for you, and guaranteed.
             </p>
             <SocialLinks isSquare className="mt-6" />
           </StaggerItem>

@@ -61,7 +61,7 @@ export function DefaultClosingCta() {
   return (
     <FinalCtaSection
       title="Discover the revenue you could reclaim"
-      body="Walk us through how you handle calls, quotes, and bookings. Your audit shows where time is being lost and what our system could take off your hands."
+      body="Walk us through how you handle calls, estimates, and bookings. Your audit shows where time is being lost and what our system could take off your hands."
       smallLine="Know what to improve. Know where to start."
     />
   );

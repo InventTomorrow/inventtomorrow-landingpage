@@ -1,6 +1,6 @@
 # Audit and chat setup
 
-The current `/free-audit` and `/free-audit-ads` experience is the 16-question
+The current `/free-audit` and `/free-audit-ads` experience is the 17-question
 cleaning-business audit. See [the report-agent guide](cleaning-business-audit-agent.md)
 and [Gmail setup](gmail-setup.md).
 

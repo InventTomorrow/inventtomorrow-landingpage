@@ -64,21 +64,21 @@ export const SERVICE_IMAGES: Record<string, ServiceImage> = {
     "width": 1280,
     "height": 720
   },
-  "/services/quote-chaser": {
+  "/services/estimate-chaser": {
     "src": "/images/services/generated/quote-chaser-v3-1280.webp",
     "srcSet": "/images/services/generated/quote-chaser-v3-480.webp 480w, /images/services/generated/quote-chaser-v3-960.webp 960w, /images/services/generated/quote-chaser-v3-1280.webp 1280w",
     "thumbnail": "/images/services/generated/quote-chaser-v3-480.webp",
     "alt": "A cleaning business owner following up an estimate and confirming a booking.",
-    "headline": "Every quote followed up until it's a yes or a no.",
+    "headline": "Every estimate followed up until it's a yes or a no.",
     "width": 1280,
     "height": 720
   },
-  "/services/quote-revival": {
+  "/services/estimate-revival": {
     "src": "/images/services/generated/quote-revival-v3-1280.webp",
     "srcSet": "/images/services/generated/quote-revival-v3-480.webp 480w, /images/services/generated/quote-revival-v3-960.webp 960w, /images/services/generated/quote-revival-v3-1280.webp 1280w",
     "thumbnail": "/images/services/generated/quote-revival-v3-480.webp",
     "alt": "Old cleaning estimates being reviewed and turned into a new appointment.",
-    "headline": "Your old quotes are full of booked jobs.",
+    "headline": "Your old estimates are full of booked jobs.",
     "width": 1280,
     "height": 720
   },

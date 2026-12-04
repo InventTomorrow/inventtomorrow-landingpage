@@ -2,12 +2,14 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { getBrowserSessionId } from './utils/sessionId';
 import { captureBrowserAttribution } from './utils/attribution';
+import { initMetaPixel } from './utils/metaPixel';
 import './index.css';
 
 // Establish the visitor ID on every entry page, before any chat or form mounts.
 getBrowserSessionId();
 // Keep the landing page's ad tags; client-side navigation drops them from the URL.
 captureBrowserAttribution();
+initMetaPixel();
 
 const rootElement = document.getElementById('root')!;
 

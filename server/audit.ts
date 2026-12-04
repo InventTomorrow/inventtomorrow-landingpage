@@ -6,19 +6,20 @@ import { normalizeWebsite } from '../src/utils/contactChecks.ts';
 import { deliverForm } from './formDelivery.ts';
 import { calculateAudit, COMPANY_SIZE_OPTIONS, parseAuditAnswers, type AuditEstimates } from '../src/utils/freeAudit.ts';
 import { calculateReadinessScore, parseReadinessAnswers, READINESS_COMPANY_SIZES, READINESS_QUESTION_COUNT, readinessReport, type ReadinessResults } from '../src/utils/readinessScorecard.ts';
-import { BUSINESS_AUDIT_QUESTION_COUNT, businessAuditReportText, businessAuditSubmissionText, parseBusinessAuditAnswers, type BusinessAuditReport } from '../src/utils/businessAudit.ts';
+import { auditQualification, BUSINESS_AUDIT_QUESTION_COUNT, QUALIFICATION_LABELS, businessAuditReportText, businessAuditSubmissionText, parseBusinessAuditAnswers, type AuditQualification, type BusinessAuditReport } from '../src/utils/businessAudit.ts';
 import { AuditReportError, generateBusinessAuditReport, type AuditReportEnv } from './businessAuditReport.ts';
 import { gmailAuditEnabled, sendAuditReportEmail, type GmailEnv } from './gmail.ts';
 import { renderBusinessAuditEmail } from './auditEmail.ts';
+import { reportMetaEvents, type MetaClient, type MetaEnv } from './metaCapi.ts';
 import { recordLead, type Defer, type IntegrationResult, type LeadIntegrationEnv } from './leadIntegrations.ts';
 
 type DeliveryEnv = GmailEnv & LeadIntegrationEnv;
-type AuditEnv = AuditReportEnv & DeliveryEnv;
+type AuditEnv = AuditReportEnv & DeliveryEnv & MetaEnv;
 
 interface AuditResult {
   status: number;
   sheetDelivery?: IntegrationResult;
-  body: { success?: boolean; submissionId?: string; results?: AuditEstimates; scorecard?: ReadinessResults; report?: BusinessAuditReport; reportEmailSent?: boolean; error?: string; code?: string };
+  body: { success?: boolean; submissionId?: string; results?: AuditEstimates; scorecard?: ReadinessResults; report?: BusinessAuditReport; reportEmailSent?: boolean; qualification?: AuditQualification; error?: string; code?: string };
 }
 
 const hits = new Map<string, number[]>();
@@ -86,7 +87,7 @@ async function submitQuickAudit(raw: Record<string, unknown>, env: DeliveryEnv, 
     'Your quick audit - ' + answers.businessName, '', 'These figures are rough estimates from your answers.',
     'Estimated missed calls per month: ' + results.missedCallsMonth,
     'Estimated monthly missed-call value: $' + results.missedCallValue,
-    ...(results.revivalValue === null ? [] : ['Estimated one-off old-quote opportunity: $' + results.revivalValue]),
+    ...(results.revivalValue === null ? [] : ['Estimated one-time old-estimate opportunity: $' + results.revivalValue]),
     '', 'Book your free call: https://www.inventtomorrow.pro/free-audit?book=1',
   ].join('\n');
   const delivery = await sendAuditReportEmail({ to: email, submissionId, text, subject: 'Your quick audit - Invent Tomorrow' }, env);
@@ -122,7 +123,7 @@ async function submitCaseStudyUnlock(raw: Record<string, unknown>, env: Delivery
   return { status: 200, body: { success: true, submissionId } };
 }
 
-async function submitBusinessAudit(raw: Record<string, unknown>, env: AuditEnv, defer?: Defer): Promise<AuditResult> {
+async function submitBusinessAudit(raw: Record<string, unknown>, ip: string, env: AuditEnv, defer?: Defer, client?: MetaClient): Promise<AuditResult> {
   const answers = parseBusinessAuditAnswers(raw.answers);
   if (!answers) return { status: 400, body: { error: `Please answer all ${BUSINESS_AUDIT_QUESTION_COUNT} audit questions and select up to two lead sources.` } };
   const limits = { name: 120, businessName: 160, email: 254, role: 120 };
@@ -139,11 +140,14 @@ async function submitBusinessAudit(raw: Record<string, unknown>, env: AuditEnv, 
     return { status: 400, body: { error: 'Please enter a valid work email and try again.' } };
   }
   const submissionId = typeof raw.submissionId === 'string' && /^[a-zA-Z0-9-]{16,64}$/.test(raw.submissionId) ? raw.submissionId : randomUUID();
+  const qualification = auditQualification(answers);
+  const details = { source: 'cleaning_business_audit', qualified: QUALIFICATION_LABELS[qualification],
+    crewSize: String(answers.A1), software: String(answers.A4), pastInquiries: String(answers.A10) };
   let report: BusinessAuditReport;
   try { report = await generateBusinessAuditReport(lead.businessName, answers, env); }
   catch (error) {
     await recordLead({ kind: 'audit', submissionId, lead, pagePath, tracking: raw.tracking,
-      details: { source: 'cleaning_business_audit' }, answers: businessAuditSubmissionText(lead.businessName, answers),
+      details, answers: businessAuditSubmissionText(lead.businessName, answers),
       emailStatus: 'FAILED' }, env, defer);
     if (error instanceof AuditReportError) return { status: error.status, body: { code: error.code, error: error.message } };
     return { status: 502, body: { code: 'AUDIT_AI_UNAVAILABLE', error: "We couldn't prepare your report. Please try again; your answers are still here." } };
@@ -155,9 +159,13 @@ async function submitBusinessAudit(raw: Record<string, unknown>, env: AuditEnv, 
     if (!delivery.sent && 'code' in delivery) console.warn('[audit] Gmail report delivery unconfirmed', { code: delivery.code });
   }
   const sheetDelivery = await recordLead({ kind: 'audit', submissionId, lead, pagePath, tracking: raw.tracking,
-    details: { source: 'cleaning_business_audit' }, answers: businessAuditSubmissionText(lead.businessName, answers),
+    details, answers: businessAuditSubmissionText(lead.businessName, answers),
     report: businessAuditReportText(report), emailStatus: reportEmailSent ? 'SENT' : gmailAuditEnabled(env) ? 'FAILED' : 'DISABLED' }, env, defer);
-  return { status: 200, sheetDelivery, body: { success: true, submissionId, report, reportEmailSent } };
+  const metaEvent = { eventId: submissionId, email: lead.email, name: lead.name, ip, userAgent: client?.userAgent,
+    browserIds: raw.meta, sourceUrl: raw.eventSourceUrl };
+  await reportMetaEvents(env, [{ ...metaEvent, eventName: 'Lead' },
+    ...(qualification === 'not_qualified' ? [] : [{ ...metaEvent, eventName: 'QualifiedLead' as const }])], client);
+  return { status: 200, sheetDelivery, body: { success: true, submissionId, report, reportEmailSent, qualification } };
 }
 
 async function submitReadinessScorecard(raw: Record<string, unknown>, env: DeliveryEnv, defer?: Defer): Promise<AuditResult> {
@@ -188,13 +196,13 @@ async function submitReadinessScorecard(raw: Record<string, unknown>, env: Deliv
   return { status: 200, body: { success: true, submissionId, scorecard, reportEmailSent: true } };
 }
 
-export async function handleAudit(input: unknown, ip: string, env: AuditEnv, defer?: Defer): Promise<AuditResult> {
+export async function handleAudit(input: unknown, ip: string, env: AuditEnv, defer?: Defer, client?: MetaClient): Promise<AuditResult> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { status: 400, body: { error: 'Please check your details and try again.' } };
   }
   if (rateLimited(ip)) return { status: 429, body: { error: 'Too many requests. Please try again shortly.' } };
   const raw = input as Record<string, unknown>;
-  if (raw.mode === 'cleaning_business_audit') return submitBusinessAudit(raw, env, defer);
+  if (raw.mode === 'cleaning_business_audit') return submitBusinessAudit(raw, ip, env, defer, client);
   if (raw.mode === 'readiness_scorecard') return submitReadinessScorecard(raw, env, defer);
   if (raw.mode === 'quick_audit') return submitQuickAudit(raw, env, defer);
   if (raw.mode === 'case_study_unlock') return submitCaseStudyUnlock(raw, env, defer);
@@ -217,8 +225,12 @@ export async function handleAudit(input: unknown, ip: string, env: AuditEnv, def
   if (!appointment) return { status: 400, body: { error: 'Please choose a valid future appointment date, time and time zone.' } };
   const submissionId = typeof raw.submissionId === 'string' && /^[a-zA-Z0-9-]{16,64}$/.test(raw.submissionId) ? raw.submissionId : randomUUID();
   const pagePath = typeof raw.pagePath === 'string' && ['/free-audit', '/free-audit-ads', '/contact'].includes(raw.pagePath) ? raw.pagePath : null;
+  // Links a booking made under an audit report back to that audit row.
+  const auditSubmissionId = typeof raw.auditSubmissionId === 'string' && /^[a-zA-Z0-9-]{16,64}$/.test(raw.auditSubmissionId) ? raw.auditSubmissionId : null;
   const delivery = await deliverForm({ subject: 'New audit request - Invent Tomorrow', submissionId, lead,
-    pagePath, details: appointment, tracking: raw.tracking }, env, defer);
+    pagePath, details: { ...appointment, ...(auditSubmissionId ? { auditSubmissionId } : {}) }, tracking: raw.tracking }, env, defer);
   if (!delivery.sent && 'code' in delivery) return mailError(delivery.code);
+  await reportMetaEvents(env, [{ eventName: 'Schedule', eventId: submissionId, email: lead.email, phone: lead.phone, name: lead.name,
+    ip, userAgent: client?.userAgent, browserIds: raw.meta, sourceUrl: raw.eventSourceUrl }], client);
   return { status: 200, body: { success: true, submissionId } };
 }

@@ -249,13 +249,13 @@ test('guided chat uses the updated AI prompt and cannot submit the legacy bookin
     assert.equal(payload.temperature, undefined);
     assert.match(payload.messages[0].content, /AI assistant/);
     assert.match(payload.messages[0].content, /15-minute/);
-    assert.match(payload.messages[0].content, /200 past enquiries/);
+    assert.match(payload.messages[0].content, /200 past inquiries/);
     // Concise and professional by default, with full detail reserved for prices and guarantee terms.
     assert.match(payload.messages[0].content, /Put the direct answer in the first sentence/);
     assert.match(payload.messages[0].content, /1–3 short sentences/);
     assert.match(payload.messages[0].content, /Professional, calm and courteous/);
     assert.match(payload.messages[0].content, /never cryptic/);
-    assert.match(payload.messages[0].content, /always state the 200-enquiry condition/i);
+    assert.match(payload.messages[0].content, /always state the 200-inquiry condition/i);
     assert.doesNotMatch(payload.messages[0].content, /no fixed word or sentence limit/);
     assert.doesNotMatch(payload.messages[0].content, /never more than 35 words|up to 60 words|1–2 short sentences/);
     assert.doesNotMatch(payload.messages[0].content, /30 minute|Never give prices/);
@@ -285,13 +285,13 @@ test('chat preserves the full answer and paragraph formatting instead of droppin
 
 test('a long guarantee answer keeps its complete conditions and its additional explanation', async () => {
   process.env.KOBOILLM_API_KEY = 'test-key';
-  const terms = 'If you have at least 200 past enquiries or quotes, and cleans booked in the first 90 days do not exceed everything you paid us, you pay no monthly fee until they do.';
+  const terms = 'If you have at least 200 past inquiries or estimates, and cleans booked in the first 90 days do not exceed everything you paid us, you pay no monthly fee until they do.';
   globalThis.fetch.mock.mockImplementation(async () => Response.json({ choices: [{ message: {
     content: terms + ' The audit checks eligibility.',
   } }] }));
   const response = await invoke({ experience: 'guided-audit', messages: [{ role: 'user', content: 'What does the guarantee cover if I only have 120 old quotes in total?' }] });
   assert.equal(response.body.reply, terms + ' The audit checks eligibility.');
-  assert.match(response.body.reply, /200 past enquiries/);
+  assert.match(response.body.reply, /200 past inquiries/);
   assert.match(response.body.reply, /90 days/);
   assert.match(response.body.reply, /until they do\./);
 });
@@ -315,11 +315,11 @@ test('an explicit older provider model override retains its compatible request p
 test('a combined pricing and guarantee question reaches the agent instead of losing the requested guarantee terms', async () => {
   process.env.KOBOILLM_API_KEY = 'test-key';
   globalThis.fetch.mock.mockImplementation(async () => Response.json({ choices: [{ message: {
-    content: 'The guarantee needs 200 past enquiries or quotes. If booked cleans do not exceed what you paid in 90 days, there is no monthly fee until they do.',
+    content: 'The guarantee needs 200 past inquiries or estimates. If booked cleans do not exceed what you paid in 90 days, there is no monthly fee until they do.',
   } }] }));
   const response = await invoke({ experience: 'guided-audit', messages: [{ role: 'user', content: 'How much does it cost and what is the guarantee?' }] });
   assert.equal(response.statusCode, 200);
-  assert.match(response.body.reply, /200 past enquiries/);
+  assert.match(response.body.reply, /200 past inquiries/);
   assert.match(response.body.reply, /90 days/);
   assert.equal(globalThis.fetch.mock.callCount(), 1);
 });
@@ -380,8 +380,8 @@ test('greetings and common questions are answered instantly with no AI call, eve
   for (const [content, expected] of [
     ['hi', /Hello\. I'm Invo/], ['Hello!', /Hello\. I'm Invo/], ['thanks', /You're welcome/],
     ['Is the audit free?', /Yes\. The audit is free and takes 15 minutes\./], ['are you human?', /Invo, Invent Tomorrow's AI assistant/],
-    ['what is the guarantee', /at least 200 past enquiries or quotes/], ['do I need new software?', /current tools can support it/],
-    ['what is Quote Revival?', /contacts old quotes that never booked/], ['hi, I\'m missing calls', /Missed Call Rescue texts back/],
+    ['what is the guarantee', /at least 200 past inquiries or estimates/], ['do I need new software?', /current tools can support it/],
+    ['what is Quote Revival?', /contacts old estimates that never booked/], ['hi, I\'m missing calls', /Missed Call Rescue texts back/],
   ]) {
     const response = await ask(content);
     assert.equal(response.statusCode, 200, content);

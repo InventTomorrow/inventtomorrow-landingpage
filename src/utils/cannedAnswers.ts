@@ -21,7 +21,7 @@ const GREETING_TAIL = '(?: (?:there|invo|team|everyone|all|again))*';
 const GREETING_ONLY = new RegExp(`^${GREETING}${GREETING_TAIL}(?: how are you(?: today| doing)?)?$`);
 const GREETING_PREFIX = new RegExp(`^${GREETING}${GREETING_TAIL} `);
 
-export const GREETING_REPLY = "Hello. I'm Invo, Invent Tomorrow's AI assistant. Are you missing calls, chasing quotes, or looking for more repeat clients?";
+export const GREETING_REPLY = "Hello. I'm Invo, Invent Tomorrow's AI assistant. Are you missing calls, chasing estimates, or looking for more repeat clients?";
 
 // Leading "hi" / "hello invo," removed so "hi, is the audit free?" is still understood.
 export const stripGreeting = (message: string) =>
@@ -45,17 +45,17 @@ const INTENTS: Intent[] = [
     answer: 'The audit is a 15 minute call.', cta: BOOK },
   { id: 'audit-what', maxWords: 10,
     test: /^(?:what is|whats|what are) (?:the |this |your )?(?:free )?(?:audit|call)$|\bhow (?:does|do) (?:the |this |your )?(?:free )?(?:audit|call) work\b|\bwhat happens (?:on|in|during) (?:the|this|your) (?:free )?(?:audit|call)\b|\bwhat(?:s| is| does)? (?:included|covered) (?:in|on) (?:the|this) (?:free )?(?:audit|call)\b/,
-    answer: "It's a 15 minute call where we count your missed calls, open quotes and past clients, estimate what they're worth, and pick the first fix likely to book the most jobs.", cta: 'Book my free audit to start.' },
+    answer: "It's a 15 minute call where we count your missed calls, open estimates and past clients, estimate what they're worth, and pick the first fix likely to book the most jobs.", cta: 'Book my free audit to start.' },
   { id: 'human', maxWords: 10,
     test: /\b(?:are|r) (?:you|u) (?:a |an )?(?:real |actual )?(?:human|person|bot|robot|ai|machine|chatbot)\b|\bam i (?:talking|speaking|chatting) (?:to|with) (?:a |an )?(?:real |actual )?(?:human|person|bot|robot|ai|machine)\b|\bis this (?:a |an )?(?:real |actual )?(?:human|person|bot|robot|ai)\b|\bis (?:there )?(?:a )?(?:real )?(?:human|person) (?:there|here|behind this)\b/,
     answer: "I'm Invo, Invent Tomorrow's AI assistant. Your audit call is with our team." },
   { id: 'about', maxWords: 8,
     test: /^(?:who are you|what are you|who is invent tomorrow|what is invent tomorrow|whats invent tomorrow|what do you do|what does invent tomorrow do|what do you guys do|what can you do|what do you offer|what services do you offer|what services do you have|what do you sell|what is this)$/,
-    answer: 'Invent Tomorrow sets up and runs follow up for cleaning businesses: texting back missed calls, chasing quotes, reviving old quotes and turning one time clients into regulars. You approve every message first.',
+    answer: 'Invent Tomorrow sets up and runs follow up for cleaning businesses: texting back missed calls, chasing estimates, reviving old estimates and turning one time clients into regulars. You approve every message first.',
     cta: "Book my free audit to see what you're missing." },
   { id: 'guarantee', maxWords: 7,
     test: /\b(?:guarantee|guaranteed|pays for itself)\b(?!.*\b(?:price|prices|pricing|cost|how much|fee|setup|monthly)\b)/,
-    answer: "Our Pays For Itself Guarantee applies if you have at least 200 past enquiries or quotes: if the jobs booked in your first 90 days don't add up to more than you've paid us, you pay no monthly fee until they do.",
+    answer: "Our Pays For Itself Guarantee applies if you have at least 200 past inquiries or estimates: if the jobs booked in your first 90 days don't add up to more than you've paid us, you pay no monthly fee until they do.",
     cta: 'The free audit checks whether you qualify.' },
   { id: 'approval', maxWords: 12,
     test: /\b(?:do|will|can|must|should) (?:i|we) (?:have to |need to )?(?:approve|review|check|see|sign off)\b|\bwho (?:writes|sends|approves)\b.*\b(?:messages?|texts?)\b|\b(?:without|before) (?:my|our) (?:approval|ok|permission)\b|\bdo you (?:send|text)\b.*\bwithout\b/,
@@ -69,11 +69,11 @@ const SERVICES: { id: string; test: RegExp; answer: string; core: boolean }[] = 
   { id: 'missed-call-rescue', test: /\bmissed call rescue\b/, core: true,
     answer: "Missed Call Rescue texts back anyone you miss within seconds, so they don't call another cleaner. You approve every message first." },
   { id: '60-second-response', test: /\b(?:60|sixty) second response\b/, core: true,
-    answer: '60 Second Response replies to website, Facebook, Instagram and Google enquiries in under a minute. You approve every message first.' },
-  { id: 'quote-chaser', test: /\bquote chaser\b/, core: true,
-    answer: 'Quote Chaser follows up each new quote until you get a yes or a no. You approve every message first.' },
-  { id: 'quote-revival', test: /\bquote revival\b/, core: true,
-    answer: 'Quote Revival contacts old quotes that never booked, to see whether they still need a clean. You approve every message first.' },
+    answer: '60 Second Response replies to website, Facebook, Instagram and Google inquiries in under a minute. You approve every message first.' },
+  { id: 'estimate-chaser', test: /\b(?:estimate|quote) chaser\b/, core: true,
+    answer: 'Estimate Chaser follows up each new estimate until you get a yes or a no. You approve every message first.' },
+  { id: 'estimate-revival', test: /\b(?:estimate|quote) revival\b/, core: true,
+    answer: 'Estimate Revival contacts old estimates that never booked, to see whether they still need a clean. You approve every message first.' },
   { id: 'recurring-booker', test: /\brecurring booker\b/, core: true,
     answer: 'Recurring Booker follows up with past clients and invites them to book regular cleans. You approve every message first.' },
   { id: '5-star-engine', test: /\b(?:5|five) star engine\b/, core: true,

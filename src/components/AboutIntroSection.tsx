@@ -60,7 +60,7 @@ export function AboutIntroSection() {
             title="You Paid for the Leads." titleMuted="Let's Turn Them Into Booked Jobs."
             subtitle={
               <>
-                You worked hard to get those leads. But missed calls, forgotten quotes, and past clients mean lost revenue.{' '}
+                You worked hard to get those leads. But missed calls, forgotten estimates, and past clients mean lost revenue.{' '}
                 <strong className="font-semibold text-primary">We follow up and win those jobs back for you.</strong>
               </>
             }

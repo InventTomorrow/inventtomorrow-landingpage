@@ -15,7 +15,7 @@ export function BlogPage() {
         eyebrow="Blog"
         title="Practical ideas"
         titleMuted="for cleaning business owners"
-        description="Short guides on calls, quotes, reviews and repeat bookings. Things you can use this week."
+        description="Short guides on calls, estimates, reviews and repeat bookings. Things you can use this week."
       />
 
       <Section bg="paper">

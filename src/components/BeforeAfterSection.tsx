@@ -3,8 +3,8 @@ import { SectionHeading } from './SectionHeading';
 
 const CHANGES: { before: string; after: string }[] = [
   { before: 'Missed calls go to voicemail', after: 'Every missed call gets a reply in seconds' },
-  { before: 'Quotes go quiet', after: 'Every quote gets followed up' },
-  { before: 'Old quotes sit in a spreadsheet', after: 'Old quotes become booked jobs' },
+  { before: 'Estimates go quiet', after: 'Every estimate gets followed up' },
+  { before: 'Old estimates sit in a spreadsheet', after: 'Old estimates become booked jobs' },
   { before: 'One time clients disappear', after: 'One time clients become regulars' },
   { before: 'Reviews when you remember', after: 'A review request after every clean' },
 ];

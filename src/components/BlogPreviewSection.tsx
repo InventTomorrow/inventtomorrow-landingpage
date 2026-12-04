@@ -28,7 +28,7 @@ export function BlogPreviewSection() {
           eyebrow="From the blog"
           size="compact"
           title="Practical ways" titleMuted="to book more jobs"
-          subtitle="Short guides on calls, quotes, reviews and repeat bookings. Things you can use this week."
+          subtitle="Short guides on calls, estimates, reviews and repeat bookings. Things you can use this week."
         />
 
         {/* Phones: a swipe carousel, one article at a time with the next one peeking in. */}
