@@ -29,9 +29,9 @@ export const SERVICE_IMAGES: Record<string, ServiceImage> = {
     "height": 720
   },
   "/services/60-second-response": {
-    "src": "/images/services/generated/60-second-response-v3-1280.webp",
-    "srcSet": "/images/services/generated/60-second-response-v3-480.webp 480w, /images/services/generated/60-second-response-v3-960.webp 960w, /images/services/generated/60-second-response-v3-1280.webp 1280w",
-    "thumbnail": "/images/services/generated/60-second-response-v3-480.webp",
+    "src": "/images/services/generated/60-second-response-v4-1280.webp",
+    "srcSet": "/images/services/generated/60-second-response-v4-480.webp 480w, /images/services/generated/60-second-response-v4-960.webp 960w, /images/services/generated/60-second-response-v4-1280.webp 1280w",
+    "thumbnail": "/images/services/generated/60-second-response-v4-480.webp",
     "alt": "A new cleaning inquiry receiving a reply beside a 42 second timer.",
     "headline": "Every inquiry answered in under a minute.",
     "width": 1280,
@@ -56,9 +56,9 @@ export const SERVICE_IMAGES: Record<string, ServiceImage> = {
     "height": 720
   },
   "/services/one-inbox": {
-    "src": "/images/services/generated/one-inbox-v3-1280.webp",
-    "srcSet": "/images/services/generated/one-inbox-v3-480.webp 480w, /images/services/generated/one-inbox-v3-960.webp 960w, /images/services/generated/one-inbox-v3-1280.webp 1280w",
-    "thumbnail": "/images/services/generated/one-inbox-v3-480.webp",
+    "src": "/images/services/generated/one-inbox-v4-1280.webp",
+    "srcSet": "/images/services/generated/one-inbox-v4-480.webp 480w, /images/services/generated/one-inbox-v4-960.webp 960w, /images/services/generated/one-inbox-v4-1280.webp 1280w",
+    "thumbnail": "/images/services/generated/one-inbox-v4-480.webp",
     "alt": "A coordinator managing calls, emails and messages in one shared inbox.",
     "headline": "Every lead, from everywhere, in one place.",
     "width": 1280,
@@ -74,9 +74,9 @@ export const SERVICE_IMAGES: Record<string, ServiceImage> = {
     "height": 720
   },
   "/services/estimate-revival": {
-    "src": "/images/services/generated/quote-revival-v3-1280.webp",
-    "srcSet": "/images/services/generated/quote-revival-v3-480.webp 480w, /images/services/generated/quote-revival-v3-960.webp 960w, /images/services/generated/quote-revival-v3-1280.webp 1280w",
-    "thumbnail": "/images/services/generated/quote-revival-v3-480.webp",
+    "src": "/images/services/generated/quote-revival-v4-1280.webp",
+    "srcSet": "/images/services/generated/quote-revival-v4-480.webp 480w, /images/services/generated/quote-revival-v4-960.webp 960w, /images/services/generated/quote-revival-v4-1280.webp 1280w",
+    "thumbnail": "/images/services/generated/quote-revival-v4-480.webp",
     "alt": "Old cleaning estimates being reviewed and turned into a new appointment.",
     "headline": "Your old estimates are full of booked jobs.",
     "width": 1280,

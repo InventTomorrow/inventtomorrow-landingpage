@@ -20,8 +20,9 @@ export async function deliverForm(input: {
   const delivery = await sendFormNotification({ subject: input.subject, submissionId: input.submissionId, text,
     ...(input.lead.email ? { replyTo: input.lead.email } : {}),
   }, env);
-  await recordLead({ ...input, kind: input.details?.caseStudy ? 'case-study' : 'booking', report: text,
+  // When the email failed, wait for the record: it decides whether the lead reached the team at all.
+  const record = await recordLead({ ...input, kind: input.details?.caseStudy ? 'case-study' : 'booking', report: text,
     details: { ...input.details, source: input.details?.caseStudy ? 'case_study_unlock' : input.details?.conversation ? 'chat_handoff' : 'contact_form' },
-    emailStatus: delivery.sent ? 'SENT' : delivery.code === 'GMAIL_DISABLED' ? 'DISABLED' : 'FAILED' }, env, defer);
-  return delivery;
+    emailStatus: delivery.sent ? 'SENT' : delivery.code === 'GMAIL_DISABLED' ? 'DISABLED' : 'FAILED' }, env, delivery.sent ? defer : undefined);
+  return { ...delivery, captured: record.saved || record.alerted };
 }

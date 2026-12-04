@@ -119,7 +119,7 @@ async function submitCaseStudyUnlock(raw: Record<string, unknown>, env: Delivery
   const submissionId = typeof raw.submissionId === 'string' && /^[a-zA-Z0-9-]{16,64}$/.test(raw.submissionId) ? raw.submissionId : randomUUID();
   const delivery = await deliverForm({ subject: 'Case study unlocked - Invent Tomorrow', submissionId,
     lead: { ...lead, phone }, pagePath: '/our-work/' + caseStudySlug, details: { caseStudy: caseStudySlug }, tracking: raw.tracking }, env, defer);
-  if (!delivery.sent && 'code' in delivery) return mailError(delivery.code);
+  if (!delivery.sent && !delivery.captured && 'code' in delivery) return mailError(delivery.code);
   return { status: 200, body: { success: true, submissionId } };
 }
 
@@ -229,7 +229,7 @@ export async function handleAudit(input: unknown, ip: string, env: AuditEnv, def
   const auditSubmissionId = typeof raw.auditSubmissionId === 'string' && /^[a-zA-Z0-9-]{16,64}$/.test(raw.auditSubmissionId) ? raw.auditSubmissionId : null;
   const delivery = await deliverForm({ subject: 'New audit request - Invent Tomorrow', submissionId, lead,
     pagePath, details: { ...appointment, ...(auditSubmissionId ? { auditSubmissionId } : {}) }, tracking: raw.tracking }, env, defer);
-  if (!delivery.sent && 'code' in delivery) return mailError(delivery.code);
+  if (!delivery.sent && !delivery.captured && 'code' in delivery) return mailError(delivery.code);
   await reportMetaEvents(env, [{ eventName: 'Schedule', eventId: submissionId, email: lead.email, phone: lead.phone, name: lead.name,
     ip, userAgent: client?.userAgent, browserIds: raw.meta, sourceUrl: raw.eventSourceUrl }], client);
   return { status: 200, body: { success: true, submissionId } };

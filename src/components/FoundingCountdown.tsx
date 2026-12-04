@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { closesAt, FOUNDING_CLOSES_AT, timeLeft } from '../utils/countdown';
 
-const HARDCODED_DAYS = 13;
+// Preview length for test builds only; production always counts down to the real date.
+const TEST_DAYS = import.meta.env?.PROD ? undefined : Number(import.meta.env?.VITE_COUNTDOWN_TEST_DAYS);
 
 const pad =(value: number) => String(value).padStart(2, '0');
 
@@ -16,8 +17,7 @@ export function FoundingCountdown({ variant = 'boxes', className = '' }: { varia
 
   useEffect(() => {
     const mountedAt = Date.now();
-    // TEMPORARY: hardcoded to 13 days from page load (restarts on each load) in all builds.
-    setTarget(closesAt(mountedAt, HARDCODED_DAYS));
+    setTarget(closesAt(mountedAt, TEST_DAYS));
     setNow(mountedAt);
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);

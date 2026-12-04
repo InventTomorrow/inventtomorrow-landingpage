@@ -8,6 +8,9 @@ After Gmail finishes, the server saves the lead and its email status to Sheets,
 then posts a team alert to Slack. When email fails or is disabled, the sheet and
 alert record that status accurately. Sheet and Slack failures do not turn a
 successful report or email into a failed visitor submission.
+If a row cannot be saved (for example, Google access has expired), the full lead
+is still posted to Slack, marked `NOT saved to Google Sheets`. A call request is
+accepted when the team email, the sheet or Slack received it.
 Valid audit leads are also recorded if the AI report cannot be generated;
 `Report Status=FAILED` distinguishes them from generated reports.
 
