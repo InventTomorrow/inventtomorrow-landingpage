@@ -406,8 +406,9 @@ async function processChat(input: unknown, ip: string, env: ChatEnv, defer?: Def
       pagePath: body.pagePath === '/free-audit-ads' ? '/free-audit-ads' : '/free-audit',
       details: { conversation: messages.slice(-8).map(message => message.role + ': ' + message.content).join('\n').slice(-12_000) },
     }, env, defer);
-    result.body.requestSent = delivery.sent;
-    result.body.reply = delivery.sent ? 'Your audit request is received. Our team will contact you to arrange a time.'
+    const received = delivery.sent || delivery.captured;
+    result.body.requestSent = received;
+    result.body.reply = received ? 'Your audit request is received. Our team will contact you to arrange a time.'
       : "We couldn't send your audit request. Please try the form below.";
     if (!delivery.sent && 'code' in delivery) console.warn('[chat] Email notification unconfirmed', { code: delivery.code });
   }

@@ -1,5 +1,5 @@
-/** The founding offer closes at the end of 1 December 2026, US Eastern (the site's booking time zone). Temporarily hardcoded to 13 days out from 18 Nov 2026. */
-export const FOUNDING_CLOSES_AT = Date.parse('2026-12-01T23:59:59-05:00');
+/** The founding offer closes at the end of January 15, 2027, US Eastern (the site's booking time zone). Keep in step with the offer copy. */
+export const FOUNDING_CLOSES_AT = Date.parse('2027-01-15T23:59:59-05:00');
 
 /**
  * Close time to count down to. Production always uses the real FOUNDING_CLOSES_AT.

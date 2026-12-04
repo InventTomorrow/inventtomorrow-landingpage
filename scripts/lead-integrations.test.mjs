@@ -199,17 +199,36 @@ test('overlapping retries in one process serialize sheet writes and Slack delive
   assert.equal(service.calls.filter(call => call.url.includes('slack.com')).length, 1);
 });
 
-test('sheet permission errors and invalid schema never post to Slack or leak private responses', async (t) => {
+test('a lead that cannot be saved still reaches Slack once, marked unsaved, without private responses', async (t) => {
   const service = fakeServices(t, { failSheet: true });
   const failed = await syncLead(audit('forbidden'), env);
-  assert.deepEqual(failed, { saved: false, alerted: false, code: 'SHEETS_PERMISSION_DENIED' });
+  assert.deepEqual(failed, { saved: false, alerted: true, code: 'SHEETS_PERMISSION_DENIED' });
   assert.doesNotMatch(JSON.stringify(failed), /PRIVATE|private-/);
-  assert.equal(service.calls.filter(call => call.url.includes('slack.com')).length, 0);
+  await syncLead(audit('forbidden'), env);
+  const alerts = service.calls.filter(call => call.url.includes('slack.com'));
+  assert.equal(alerts.length, 1);
+  const text = alerts[0].body.blocks[0].text.text;
+  assert.match(text, /^WARNING: NOT saved to Google Sheets \(SHEETS_PERMISSION_DENIED\)/);
+  assert.match(text, /Email: dana@example\.com/);
+  assert.doesNotMatch(text, /PRIVATE|private-/);
   t.mock.restoreAll();
   const mismatch = fakeServices(t);
   mismatch.books[sheetTabs(env).audit].headers = ['Name'];
   assert.equal((await syncLead(audit('schema'), env)).code, 'SHEETS_SCHEMA_MISMATCH');
-  assert.equal(mismatch.calls.filter(call => call.options.method === 'PUT' || call.url.includes('slack.com')).length, 0);
+  assert.equal(mismatch.calls.filter(call => call.options.method === 'PUT').length, 0);
+});
+
+test('a call request is accepted when Gmail is down but the team was alerted, and refused when nothing got it', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const gmailEnv = { ...env, GMAIL_FORM_NOTIFICATIONS_ENABLED: 'true', GMAIL_REFRESH_TOKEN: 'revoked', GMAIL_SENDER_EMAIL: 'reports@example.com' };
+  const booking = { name: 'Dana', businessName: 'Bright Home', email: 'dana@example.com', phone: '+1 (202) 234-5678',
+    'appointment datetime': '2999-12-01T10:30', appointmentTimeZone: 'America/New_York' };
+  for (const [index, slackResponse] of [{ ok: true, ts: '1.2' }, { ok: false }].entries()) {
+    t.mock.method(globalThis, 'fetch', async (url) => String(url).includes('slack.com')
+      ? Response.json(slackResponse) : Response.json({ error: 'invalid_grant' }, { status: 400 }));
+    const result = await handleAudit({ ...booking, submissionId: `google-outage-booking-${index}` }, `google-outage-${index}`, gmailEnv);
+    assert.equal(result.status, slackResponse.ok ? 200 : 502);
+  }
 });
 
 test('HTTP 200 with Slack ok:false retains the saved row and unconfirmed status for operator review', async (t) => {

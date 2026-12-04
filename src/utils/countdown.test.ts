@@ -12,8 +12,8 @@ test('countdown ends (null) once the offer has closed', () => {
   assert.equal(timeLeft(FOUNDING_CLOSES_AT, FOUNDING_CLOSES_AT + 60_000), null);
 });
 
-test('the offer closes at the end of 1 December 2026, Eastern time', () => {
-  assert.equal(new Date(FOUNDING_CLOSES_AT).toISOString(), '2026-12-02T04:59:59.000Z');
+test('the offer closes at the end of January 15, 2027, Eastern time, as the copy says', () => {
+  assert.equal(new Date(FOUNDING_CLOSES_AT).toISOString(), '2027-01-16T04:59:59.000Z');
 });
 
 test('closesAt uses the real close time unless a test length is given', async () => {

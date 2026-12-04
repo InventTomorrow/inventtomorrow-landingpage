@@ -156,6 +156,57 @@ function serialized<T>(key: string, run: () => Promise<T>): Promise<T> {
   return task;
 }
 
+function alertLines(input: LeadRecord, env: LeadIntegrationEnv): string[] {
+  const tracking = pickTracking(input.tracking);
+  return [
+    `Invent Tomorrow: ${input.kind === 'audit' ? 'Audit report' : input.kind === 'case-study' ? 'Case study lead' : 'Audit booking request'}`,
+    `Name: ${input.lead.name || 'Not supplied'}`, `Business: ${input.lead.businessName || 'Not supplied'}`,
+    `Email: ${input.lead.email || 'Not supplied'}`, `Phone: ${input.lead.phone || 'Not supplied'}`,
+    ...(input.details?.qualified ? [`Qualified: ${input.details.qualified}`, `Past inquiries: ${input.details.pastInquiries}`,
+      `Crew size: ${input.details.crewSize}`, `Software: ${input.details.software}`] : []),
+    ...(input.details?.auditSubmissionId ? [`Booked from audit: ${input.details.auditSubmissionId}`] : []),
+    ...(tracking.utm_source || tracking.utm_campaign ? [`Source: ${tracking.utm_source || '-'} | Campaign: ${tracking.utm_campaign || '-'} | Ad: ${tracking.utm_content || '-'}`] : []),
+    ...(input.details?.caseStudy ? [`Case study: ${input.details.caseStudy}`] : []),
+    ...(input.details?.['appointment datetime'] ? [`Requested appointment: ${input.details['appointment datetime']} (${input.details.appointmentTimeZone})`] : []),
+    `Email status: ${input.emailStatus || 'DISABLED'}`, `Page: ${input.pagePath || ''}`, `Submission ID: ${input.submissionId}`,
+    ...(input.kind === 'audit' ? [`Report status: ${input.report ? 'GENERATED' : 'FAILED'}`] : []),
+    `Sheet: https://docs.google.com/spreadsheets/d/${env.GOOGLE_SHEETS_SPREADSHEET_ID?.trim()}/edit`,
+  ];
+}
+
+async function postSlack(env: LeadIntegrationEnv, lines: string[], signal: AbortSignal): Promise<string> {
+  const token = env.SLACK_BOT_TOKEN?.trim();
+  const channel = env.SLACK_CHANNEL_ID?.trim();
+  if (!token || !channel || !/^[CG][A-Z0-9]{8,}$/.test(channel)) throw new IntegrationError('SLACK_NOT_CONFIGURED');
+  const response = await fetch('https://slack.com/api/chat.postMessage', {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    // Plain text blocks prevent user-provided Slack markup from mentioning people/channels.
+    body: JSON.stringify({ channel, text: 'New Invent Tomorrow lead. Details are in the message.',
+      blocks: [{ type: 'section', text: { type: 'plain_text', text: lines.join('\n').slice(0, 2900), emoji: false } }],
+      unfurl_links: false, unfurl_media: false }), signal,
+  });
+  if (!response.ok) throw new IntegrationError('SLACK_SEND_FAILED');
+  const slack = await response.json() as { ok?: boolean; ts?: string };
+  if (slack.ok !== true || typeof slack.ts !== 'string' || !slack.ts) throw new IntegrationError('SLACK_SEND_FAILED');
+  return slack.ts;
+}
+
+// A Google outage must not lose the lead: send it to Slack even though no row was saved.
+// Remembered per process so a visitor's retry does not post the same warning twice.
+const warned = new Set<string>();
+async function alertUnsaved(input: LeadRecord, env: LeadIntegrationEnv, code: string): Promise<boolean> {
+  if (env.SLACK_LEAD_ALERTS_ENABLED !== 'true') return false;
+  const key = JSON.stringify([input.kind, input.submissionId, Boolean(input.report)]);
+  if (warned.has(key)) return true;
+  try {
+    await postSlack(env, [`WARNING: NOT saved to Google Sheets (${code}). Copy this lead by hand.`, ...alertLines(input, env)],
+      AbortSignal.timeout(8_000));
+  } catch { return false; }
+  if (warned.size >= 500) warned.clear();
+  warned.add(key);
+  return true;
+}
+
 async function saveAndAlert(input: LeadRecord, env: LeadIntegrationEnv): Promise<IntegrationResult> {
   let saved = false;
   try {
@@ -199,41 +250,15 @@ async function saveAndAlert(input: LeadRecord, env: LeadIntegrationEnv): Promise
     saved = true;
     if (env.SLACK_LEAD_ALERTS_ENABLED !== 'true') return { saved, alerted: false };
     if (existing[headers.indexOf('Slack Message ID')]) return { saved, alerted: true };
-    const slackToken = env.SLACK_BOT_TOKEN?.trim();
-    const channel = env.SLACK_CHANNEL_ID?.trim();
-    if (!slackToken || !channel || !/^[CG][A-Z0-9]{8,}$/.test(channel)) throw new IntegrationError('SLACK_NOT_CONFIGURED');
-    const tracking = pickTracking(input.tracking);
-    const lines = [
-      `Invent Tomorrow: ${input.kind === 'audit' ? 'Audit report' : input.kind === 'case-study' ? 'Case study lead' : 'Audit booking request'}`,
-      `Name: ${input.lead.name || 'Not supplied'}`, `Business: ${input.lead.businessName || 'Not supplied'}`,
-      `Email: ${input.lead.email || 'Not supplied'}`, `Phone: ${input.lead.phone || 'Not supplied'}`,
-      ...(input.details?.qualified ? [`Qualified: ${input.details.qualified}`, `Past inquiries: ${input.details.pastInquiries}`,
-        `Crew size: ${input.details.crewSize}`, `Software: ${input.details.software}`] : []),
-      ...(input.details?.auditSubmissionId ? [`Booked from audit: ${input.details.auditSubmissionId}`] : []),
-      ...(tracking.utm_source || tracking.utm_campaign ? [`Source: ${tracking.utm_source || '-'} | Campaign: ${tracking.utm_campaign || '-'} | Ad: ${tracking.utm_content || '-'}`] : []),
-      ...(input.details?.caseStudy ? [`Case study: ${input.details.caseStudy}`] : []),
-      ...(input.details?.['appointment datetime'] ? [`Requested appointment: ${input.details['appointment datetime']} (${input.details.appointmentTimeZone})`] : []),
-      `Email status: ${input.emailStatus || 'DISABLED'}`, `Page: ${input.pagePath || ''}`, `Submission ID: ${input.submissionId}`,
-      ...(input.kind === 'audit' ? [`Report status: ${input.report ? 'GENERATED' : 'FAILED'}`] : []),
-      `Sheet: https://docs.google.com/spreadsheets/d/${env.GOOGLE_SHEETS_SPREADSHEET_ID?.trim()}/edit`,
-    ];
-    const response = await fetch('https://slack.com/api/chat.postMessage', {
-      method: 'POST', headers: { Authorization: `Bearer ${slackToken}`, 'Content-Type': 'application/json' },
-      // Plain text blocks prevent user-provided Slack markup from mentioning people/channels.
-      body: JSON.stringify({ channel, text: 'New Invent Tomorrow lead. Details are in the message.',
-        blocks: [{ type: 'section', text: { type: 'plain_text', text: lines.join('\n').slice(0, 2900), emoji: false } }],
-        unfurl_links: false, unfurl_media: false }), signal,
-    });
-    if (!response.ok) throw new IntegrationError('SLACK_SEND_FAILED');
-    const slack = await response.json() as { ok?: boolean; ts?: string };
-    if (slack.ok !== true || typeof slack.ts !== 'string' || !slack.ts) throw new IntegrationError('SLACK_SEND_FAILED');
+    const ts = await postSlack(env, alertLines(input, env), signal);
     await request('/values:batchUpdate', 'POST', { valueInputOption: 'RAW', data: [
       { range: sheetRange(tab, `${columnName(headers.indexOf('Slack Status'))}${rowNumber}`), values: [['SENT']] },
-      { range: sheetRange(tab, `${columnName(headers.indexOf('Slack Message ID'))}${rowNumber}`), values: [[slack.ts]] },
+      { range: sheetRange(tab, `${columnName(headers.indexOf('Slack Message ID'))}${rowNumber}`), values: [[ts]] },
     ] });
     return { saved, alerted: true };
   } catch (error) {
-    return { saved, alerted: false, code: error instanceof IntegrationError ? error.code : 'LEAD_INTEGRATION_UNAVAILABLE' };
+    const code = error instanceof IntegrationError ? error.code : 'LEAD_INTEGRATION_UNAVAILABLE';
+    return { saved, alerted: saved ? false : await alertUnsaved(input, env, code), code };
   }
 }
 
