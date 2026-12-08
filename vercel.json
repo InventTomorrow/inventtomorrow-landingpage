@@ -5,6 +5,9 @@
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist",
   "trailingSlash": false,
+  "crons": [
+    { "path": "/api/health", "schedule": "0 13 * * *" }
+  ],
   "functions": {
     "api/chat.ts": {
       "maxDuration": 60

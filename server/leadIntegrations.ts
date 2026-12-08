@@ -174,14 +174,15 @@ function alertLines(input: LeadRecord, env: LeadIntegrationEnv): string[] {
   ];
 }
 
-async function postSlack(env: LeadIntegrationEnv, lines: string[], signal: AbortSignal): Promise<string> {
+export async function postSlack(env: LeadIntegrationEnv, lines: string[], signal: AbortSignal,
+  summary = 'New Invent Tomorrow lead. Details are in the message.'): Promise<string> {
   const token = env.SLACK_BOT_TOKEN?.trim();
   const channel = env.SLACK_CHANNEL_ID?.trim();
   if (!token || !channel || !/^[CG][A-Z0-9]{8,}$/.test(channel)) throw new IntegrationError('SLACK_NOT_CONFIGURED');
   const response = await fetch('https://slack.com/api/chat.postMessage', {
     method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     // Plain text blocks prevent user-provided Slack markup from mentioning people/channels.
-    body: JSON.stringify({ channel, text: 'New Invent Tomorrow lead. Details are in the message.',
+    body: JSON.stringify({ channel, text: summary,
       blocks: [{ type: 'section', text: { type: 'plain_text', text: lines.join('\n').slice(0, 2900), emoji: false } }],
       unfurl_links: false, unfurl_media: false }), signal,
   });

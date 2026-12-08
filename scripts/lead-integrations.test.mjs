@@ -6,6 +6,7 @@ import { deliverForm } from '../server/formDelivery.ts';
 import { handleAudit } from '../server/audit.ts';
 import auditHandler from '../api/audit.ts';
 import { handleChat } from '../server/chat.ts';
+import { checkGoogleHealth } from '../server/googleHealth.ts';
 import { BUSINESS_AUDIT_QUESTIONS } from '../src/utils/businessAudit.ts';
 import { createAuthorization, SHEETS_SCOPE, updateRefreshToken } from './connect-gmail.mjs';
 import { checkProductionSheets, sheetsConfigDigest, signSheetsCheck } from '../server/sheetsDiagnostic.ts';
@@ -397,3 +398,46 @@ test('a sheet that has not gained the new columns yet still saves leads', async 
   assert.equal(fake.row('audit')['Submission ID'], 'old-sheet-audit-123456');
 });
 
+
+function fakeGoogle(t, tokenReply) {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    const { hostname } = new URL(String(url));
+    calls.push({ hostname, options });
+    if (hostname === 'oauth2.googleapis.com') return tokenReply();
+    if (hostname === 'slack.com') return Response.json({ ok: true, ts: '1.2' });
+    assert.equal(hostname, 'sheets.googleapis.com', 'the health check must not send email');
+    return Response.json({ spreadsheetId: 'test' });
+  });
+  t.mock.method(console, 'error', () => {});
+  return { calls, slack: () => calls.filter((call) => call.hostname === 'slack.com').map((call) => JSON.parse(call.options.body)) };
+}
+const healthEnv = { ...env, GMAIL_AUDIT_REPORTS_ENABLED: 'true', GMAIL_REFRESH_TOKEN: 'private-mail-token', CRON_SECRET: 'a-long-cron-secret-value' };
+const cron = `Bearer ${healthEnv.CRON_SECRET}`;
+
+test('the daily Google check only runs for the cron secret', async (t) => {
+  const fake = fakeGoogle(t, () => Response.json({ access_token: 'a' }));
+  assert.equal((await checkGoogleHealth('Bearer wrong', healthEnv)).status, 401);
+  assert.equal((await checkGoogleHealth(cron, { ...healthEnv, CRON_SECRET: '' })).status, 503);
+  assert.equal(fake.calls.length, 0);
+});
+
+test('the daily Google check stays quiet when both logins work', async (t) => {
+  const fake = fakeGoogle(t, () => Response.json({ access_token: 'a' }));
+  const result = await checkGoogleHealth(cron, healthEnv);
+  assert.equal(result.status, 200);
+  assert.equal(fake.slack().length, 0);
+});
+
+test('the daily Google check warns Slack about rejected or expiring logins', async (t) => {
+  let reply = () => Response.json({ error: 'invalid_grant' }, { status: 400 });
+  const fake = fakeGoogle(t, () => reply());
+  assert.equal((await checkGoogleHealth(cron, healthEnv)).status, 503);
+  reply = () => Response.json({ access_token: 'a', refresh_token_expires_in: 604_799 });
+  assert.equal((await checkGoogleHealth(cron, healthEnv)).status, 503);
+  const [rejected, expiring] = fake.slack();
+  assert.equal(rejected.text, 'Website Google problem.');
+  assert.match(rejected.blocks[0].text.text, /Email: Google rejected[\s\S]*Lead spreadsheet: Google rejected/);
+  assert.match(expiring.blocks[0].text.text, /expires in 6 day/);
+  assert.doesNotMatch(JSON.stringify(fake.slack()), /private-/);
+});

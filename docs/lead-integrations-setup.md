@@ -135,6 +135,25 @@ External apps in Google's OAuth Testing mode can receive refresh tokens that
 expire after seven days. Set the consent app's production status appropriately
 and complete any Google verification required for its requested scopes.
 
+## Daily health check
+
+Vercel runs `/api/health` once a day (13:00 UTC). It checks that the Gmail and
+Sheets logins still work and that the spreadsheet opens. It sends no email and
+writes no rows. If something is wrong, or a login has an expiry date, it posts a
+warning to the lead Slack channel. It needs `CRON_SECRET` (random text, 16+
+characters) and the Slack settings in Vercel Production.
+
+To fix a warning:
+
+1. In Google Cloud, **Google Auth Platform > Audience**, the app must be
+   **In production**. A login made while it is in Testing lasts seven days.
+2. Run `npm run connect:gmail` and/or `npm run connect:sheets`.
+3. Copy the new refresh token(s) into Vercel Production and redeploy.
+
+A published login can still be revoked, for example when the sending account's
+password is changed or the app's access is removed from that account. Reconnect
+after either.
+
 ## Verification and recovery
 
 `GET /api/audit` returns HTTP 405 with a safe `X-Sheets-Configuration` header:
