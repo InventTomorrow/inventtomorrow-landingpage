@@ -7,7 +7,7 @@ export interface LegalDoc {
   sections: { heading: string; text: string }[];
 }
 
-export const LAST_UPDATED = 'December 4, 2026';
+export const LAST_UPDATED = 'December 9, 2026';
 
 export const LEGAL_DOCS: LegalDoc[] = [
   {
@@ -28,6 +28,10 @@ export const LEGAL_DOCS: LegalDoc[] = [
       {
         heading: 'How information is shared',
         text: 'We may share information with service providers that help us host the site, schedule calls, communicate with you or operate our business. We do not sell personal information. We may disclose information when required by law or needed to protect rights, safety and security.',
+      },
+      {
+        heading: 'Website analytics',
+        text: 'We use Vercel Web Analytics to count visits and page views. It does not use cookies. It receives information such as the page address, the referring site, approximate location, and device and browser type, which we see as combined statistics.',
       },
       {
         heading: 'Advertising measurement',

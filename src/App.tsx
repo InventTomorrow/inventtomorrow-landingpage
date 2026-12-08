@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react';
 import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router';
 import { SiteLayout } from './components/SiteLayout';
@@ -9,6 +10,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <SiteLayout />
+      <Analytics />
     </BrowserRouter>
   );
 }
