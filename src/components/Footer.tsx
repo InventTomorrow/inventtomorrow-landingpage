@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { BOOKING_PATH } from '../utils/navigation';
 import { AccentHeading } from './AccentHeading';
+import { PhoneLink } from './PhoneLink';
 import { RecentPostsList } from './RecentPostsList';
 import { SocialLinks } from './SocialLinks';
 import { Stagger } from './Stagger';
@@ -49,6 +50,7 @@ export function Footer() {
             <p className="mt-3 max-w-sm text-base text-white/70">
               We book cleaning companies extra jobs from the calls, estimates and past clients they already have. Done for you, and guaranteed.
             </p>
+            <PhoneLink className="mt-4 text-lg font-semibold text-white hover:text-accent" />
             <SocialLinks isSquare className="mt-6" />
           </StaggerItem>
 

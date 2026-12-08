@@ -46,6 +46,10 @@ const INTENTS: Intent[] = [
   { id: 'audit-what', maxWords: 10,
     test: /^(?:what is|whats|what are) (?:the |this |your )?(?:free )?(?:audit|call)$|\bhow (?:does|do) (?:the |this |your )?(?:free )?(?:audit|call) work\b|\bwhat happens (?:on|in|during) (?:the|this|your) (?:free )?(?:audit|call)\b|\bwhat(?:s| is| does)? (?:included|covered) (?:in|on) (?:the|this) (?:free )?(?:audit|call)\b/,
     answer: "It's a 15 minute call where we count your missed calls, open estimates and past clients, estimate what they're worth, and pick the first fix likely to book the most jobs.", cta: 'Book my free audit to start.' },
+  // Asking for our number, never a visitor giving theirs.
+  { id: 'phone', maxWords: 10,
+    test: /^(?:(?:what is|whats) (?:your|the) (?:phone |contact |business )?number|(?:do you have |is there )?(?:a )?(?:phone|contact) number|(?:can|could|may) i (?:call|phone) (?:you|someone|your team)|how (?:can|do) i (?:call|phone) you)$/,
+    answer: 'You can call us on (217) 960-7776.' },
   { id: 'human', maxWords: 10,
     test: /\b(?:are|r) (?:you|u) (?:a |an )?(?:real |actual )?(?:human|person|bot|robot|ai|machine|chatbot)\b|\bam i (?:talking|speaking|chatting) (?:to|with) (?:a |an )?(?:real |actual )?(?:human|person|bot|robot|ai|machine)\b|\bis this (?:a |an )?(?:real |actual )?(?:human|person|bot|robot|ai)\b|\bis (?:there )?(?:a )?(?:real )?(?:human|person) (?:there|here|behind this)\b/,
     answer: "I'm Invo, Invent Tomorrow's AI assistant. Your audit call is with our team." },

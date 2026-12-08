@@ -75,3 +75,11 @@ test('every fixed answer is short, plain, calm and accurate', () => {
   assert.match(cannedReply('what is 5 star engine')!.answer, /AI drafted replies you approve/);
   assert.match(cannedReply('what is estimate revival')!.answer, /You approve every message first/);
 });
+
+test('asking for our number gets it, and giving a number does not', () => {
+  for (const message of ['what is your phone number?', "What's your number", 'do you have a phone number', 'can I call you?', 'how can i call you']) {
+    assert.equal(id(message), 'phone', message);
+  }
+  assert.notEqual(id('my phone number is 202 234 5678'), 'phone');
+  assert.match(cannedReply('can i call you')!.answer, /\(217\) 960-7776/);
+});

@@ -5,6 +5,7 @@ import { LEGAL_DOCS, type LegalDoc } from '../content/legal';
 import { PAGE_META, type PageMeta } from '../content/pages';
 import { SOCIAL_LINKS } from '../content/social';
 import { SERVICE_CATALOG } from '../content/serviceCatalog';
+import { BUSINESS_PHONE } from '../content/business';
 import { SITE_URL, absoluteUrl } from './navigation';
 
 export { SITE_URL, absoluteUrl };
@@ -97,6 +98,8 @@ export function buildLlmsTxt(pages: SitePage[]) {
     `# ${SITE_NAME}`,
     '',
     `> ${PAGE_META.home.description}`,
+    '',
+    `Phone: ${BUSINESS_PHONE.display}`,
     '',
     '## Pages',
     '',
@@ -196,6 +199,7 @@ export function buildStructuredData(meta: PageMeta, post?: Post) {
       '@id': `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: absoluteUrl('/'),
+      telephone: BUSINESS_PHONE.e164,
       sameAs: SOCIAL_LINKS.map((link) => link.url),
     },
   ];
