@@ -14,7 +14,7 @@ async function main() {
   const signal = AbortSignal.timeout(60_000);
   const token = await sheetsAccessToken(env, signal);
   const request = (suffix, method = 'GET', body) => sheetsRequest(env, token, suffix, signal, method, body);
-  const workbook = await request('?fields=sheets.properties');
+  const workbook = await request('?fields=sheets(properties,tables)');
   const titles = new Set((workbook.sheets || []).map(sheet => sheet.properties.title));
   for (const [kind, title] of Object.entries(tabs)) {
     if (!titles.has(title)) await request(':batchUpdate', 'POST', { requests: [{ addSheet: { properties: { title } } }] });
@@ -27,6 +27,17 @@ async function main() {
     if (missing.length) {
       const range = sheetRange(title, `${columnName(headers.length)}1:${columnName(headers.length + missing.length - 1)}1`);
       await request(`/values/${encodeURIComponent(range)}?valueInputOption=RAW`, 'PUT', { values: [missing] });
+    }
+    // A Google Sheets Table grows downward by itself but not sideways: make it cover every column the website writes.
+    const table = (workbook.sheets || []).find(sheet => sheet.properties.title === title)?.tables?.[0];
+    const wanted = SHEET_HEADERS[kind].length;
+    const have = table ? table.range.endColumnIndex - table.range.startColumnIndex : wanted;
+    if (table && have < wanted) {
+      const columnProperties = [...(table.columnProperties || []), ...SHEET_HEADERS[kind].slice(have)
+        .map((columnName, i) => ({ columnIndex: have + i, columnName, columnType: 'TEXT' }))];
+      const range = { ...table.range, endColumnIndex: table.range.startColumnIndex + wanted };
+      await request(':batchUpdate', 'POST', { requests: [{ updateTable: { table: { ...table, range, columnProperties }, fields: 'range,columnProperties' } }] });
+      console.log(`${kind}: table extended to ${wanted} columns.`);
     }
     console.log(`${kind}: ready (${missing.length} headers added). Existing data retained.`);
   }

@@ -135,6 +135,14 @@ External apps in Google's OAuth Testing mode can receive refresh tokens that
 expire after seven days. Set the consent app's production status appropriately
 and complete any Google verification required for its requested scopes.
 
+## Sheets tables
+
+The three tabs are Google Sheets Tables. A table grows downward by itself but not
+sideways, so `npm run setup:sheets` also widens each table to cover every column the
+website writes. New rows are written to an exact row starting in column A. Sheets'
+own "append" guessed the start column from the rows above and moved rows to the right
+of the table whenever an earlier row had an empty cell.
+
 ## Daily health check
 
 Vercel runs `/api/health` once a day (13:00 UTC). It checks that the Gmail and
