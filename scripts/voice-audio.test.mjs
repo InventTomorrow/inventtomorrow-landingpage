@@ -128,7 +128,7 @@ test('actual worklet consumes messages and renders audio without main-thread sch
   let Processor;
   const events = [];
   class WorkletBase { constructor() { this.port = { postMessage: event => events.push(event) }; } }
-  const source = (await readFile(new URL('../public/voice/playback-worklet.js', import.meta.url), 'utf8')).replace(/^import .*\n/, '');
+  const source = (await readFile(new URL('../public/voice/playback-worklet.js', import.meta.url), 'utf8')).replace(/^import .*\r?\n/, '');
   vm.runInNewContext(source, { AudioWorkletProcessor: WorkletBase, PCMPlaybackBuffer, sampleRate: 24000, registerProcessor: (name, value) => { assert.equal(name, 'pcm-playback'); Processor = value; } });
   const processor = new Processor();
   processor.port.onmessage({ data: { type: 'audio', buffer: pcm([1000, -1000, 2000]) } });
