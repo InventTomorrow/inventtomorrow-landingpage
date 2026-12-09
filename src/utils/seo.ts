@@ -45,9 +45,9 @@ export function getPageName(meta: PageMeta) {
 
 // Every prerendered URL. Discovery files exclude pages marked noindex.
 export function getSitePages(): SitePage[] {
-  const { home, howItWorks, services, about, faq, results, ourWork, freeAudit, freeAuditAds, contact, blog } = PAGE_META;
+  const { home, howItWorks, services, about, faq, results, ourWork, freeAudit, freeAuditAds, voiceAgent, contact, blog } = PAGE_META;
   return [
-    ...[home, howItWorks, services, about, faq, results, ourWork, freeAudit, freeAuditAds, contact, blog].map((meta) => ({ meta })),
+    ...[home, howItWorks, services, about, faq, results, ourWork, freeAudit, freeAuditAds, voiceAgent, contact, blog].map((meta) => ({ meta })),
     ...CASE_STUDIES.map((study) => ({ meta: getCaseStudyMeta(study) })),
     ...SERVICE_CATALOG.map((service) => ({ meta: service.meta })),
     ...POSTS.map((post) => ({ meta: getPostMeta(post), post })),

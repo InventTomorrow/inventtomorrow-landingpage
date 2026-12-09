@@ -30,7 +30,12 @@ export async function inspectDeployment({ baseUrl, commit, fetchImpl = fetch }) 
     if (!response.headers.get('cache-control')?.includes('no-store')) throw new Error(`${route} is missing its no-store cache policy.`);
     return route;
   }));
-  await Promise.all(['/api/chat', '/api/audit'].map(async (route) => {
+  const voice = await request('/voiceagent');
+  if (!voice.ok) throw new Error(`/voiceagent returned HTTP ${voice.status}.`);
+  const voiceHtml = await voice.text();
+  if (!voiceHtml.includes(`name="deployment-commit" content="${commit}"`)) throw new Error('/voiceagent does not belong to the expected deployment.');
+  if (!voiceHtml.includes('content="noindex"') || !voice.headers.get('x-robots-tag')?.includes('noindex')) throw new Error('/voiceagent must be marked noindex in both its HTML and its headers.');
+  await Promise.all(['/api/chat', '/api/audit', '/api/voiceagent'].map(async (route) => {
     const response = await request(route);
     if (response.status !== 405) throw new Error(`${route} startup check returned HTTP ${response.status}; expected 405.`);
   }));
@@ -48,7 +53,7 @@ async function main() {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const result = await inspectDeployment({ baseUrl, commit });
-      console.log(`Verified production ${new URL(baseUrl).origin}: commit ${result.commit.slice(0, 12)}, both questionnaire pages and both API entry points.`);
+      console.log(`Verified production ${new URL(baseUrl).origin}: commit ${result.commit.slice(0, 12)}, both questionnaire pages, the noindex voice page and all API entry points.`);
       return;
     } catch (error) {
       lastError = error;

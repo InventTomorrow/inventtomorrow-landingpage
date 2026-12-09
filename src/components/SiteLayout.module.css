@@ -8,6 +8,14 @@
     radial-gradient(32rem 28rem at 98% 52%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 72%);
 }
 
+/* The voice assistant fills the screen on black, with none of the site around it. */
+.voiceLayout {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
 .auditHeader {
   width: calc(100% - 3rem);
   max-width: 61rem;

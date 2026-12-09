@@ -1,3 +1,5 @@
+import { VOICE_AGENT_PATH } from '../voice/config';
+
 export interface PageMeta {
   path: string;
   title: string;
@@ -60,6 +62,13 @@ export const PAGE_META = {
     path: '/free-audit-ads',
     title: 'Cleaning Business Audit Questionnaire | Invent Tomorrow',
     description: 'Find where your cleaning business may be missing booking opportunities. Answer 17 quick questions about inquiries, estimates, and customer follow-ups.',
+    isIndexable: false,
+  },
+  // A direct-visit demo: reachable on the same domain, but never listed, linked or indexed.
+  voiceAgent: {
+    path: VOICE_AGENT_PATH,
+    title: 'Voice Agent Demo | Invent Tomorrow',
+    description: 'Talk to a live AI receptionist built for cleaning businesses.',
     isIndexable: false,
   },
   contact: {

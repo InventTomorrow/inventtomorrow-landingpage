@@ -19,6 +19,7 @@ const loaders = {
   ResultsPage: () => import('./ResultsPage').then((module) => ({ default: module.ResultsPage })),
   ServicesPage: () => import('./ServicesPage').then((module) => ({ default: module.ServicesPage })),
   ServicePage: () => import('./ServicePage').then((module) => ({ default: module.ServicePage })),
+  VoiceAgentPage: () => import('./VoiceAgentPage').then((module) => ({ default: module.VoiceAgentPage })),
 };
 
 export const HomePage = lazy(loaders.HomePage);
@@ -37,6 +38,7 @@ export const OurWorkPage = lazy(loaders.OurWorkPage);
 export const ResultsPage = lazy(loaders.ResultsPage);
 export const ServicesPage = lazy(loaders.ServicesPage);
 export const ServicePage = lazy(loaders.ServicePage);
+export const VoiceAgentPage = lazy(loaders.VoiceAgentPage);
 
 const prefetched = new Set<string>();
 

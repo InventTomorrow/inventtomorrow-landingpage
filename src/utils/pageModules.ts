@@ -14,6 +14,7 @@ const PAGE_KEYS = {
   '/case-studies': 'OurWorkPage',
   '/results': 'ResultsPage',
   '/services': 'ServicesPage',
+  '/voiceagent': 'VoiceAgentPage',
 } as const;
 
 export type PageKey = typeof PAGE_KEYS[keyof typeof PAGE_KEYS] | 'BlogPostPage' | 'CaseStudyPage' | 'ServicePage' | 'LegalPage' | 'NotFoundPage';

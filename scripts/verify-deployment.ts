@@ -7,6 +7,7 @@ import { OPTIMIZED_IMAGES } from '../src/content/optimizedImages';
 import { SERVICE_IMAGES } from '../src/content/serviceImages';
 import { getPageKey } from '../src/utils/pageModules';
 import { AUDIT_ADS_PATH, AUDIT_PATH, BOOKING_PATH } from '../src/utils/navigation';
+import { VOICE_AGENT_PATH } from '../src/voice/config';
 import { LEGAL_DOCS } from '../src/content/legal';
 
 // Verify the actual production artifacts, not just a successful Vite compilation.
@@ -67,6 +68,15 @@ for (const html of [ads, audit]) {
 }
 assert.ok(/<nav\b/.test(audit), 'Regular audit page must retain its navigation');
 assert.ok(!/<footer\b/.test(audit), 'Regular audit page must retain its pinned layout without a footer');
+// The voice assistant is a direct-visit page: reachable, but never indexed, linked or listed.
+const voice = await readFile(path.join(output, getOutputFile(VOICE_AGENT_PATH)), 'utf8');
+assert.ok(voice.includes('content="noindex"'), 'Voice agent page must not be indexed');
+assert.ok(!voice.includes('rel="canonical"'), 'Voice agent page must not advertise a canonical address');
+assert.ok(!/<nav\b|<footer\b|<header\b/.test(voice), 'Voice agent page must omit the site navigation and footer');
+assert.equal((voice.match(/<button\b/g) ?? []).length, 1, 'Voice agent page must have exactly one control');
+for (const worklet of ['capture-worklet.js', 'playback-worklet.js', 'playback-buffer.js']) {
+  assert.ok((await stat(path.join(output, 'voice', worklet))).size > 0, `Missing voice audio worklet: ${worklet}`);
+}
 const contact = await readFile(path.join(output, 'contact', 'index.html'), 'utf8');
 assert.ok(contact.includes('id="book-or-message"') && contact.includes('aria-label="Free audit request"'), 'Existing booking links must lead to the audit form');
 for (const field of ['name', 'businessName', 'email', 'phone', 'description', 'appointment datetime', 'appointmentTimeZone']) {
@@ -85,6 +95,9 @@ for (const file of ['sitemap.xml', 'llms.txt', 'robots.txt']) {
   const content = await readFile(path.join(output, file), 'utf8');
   assert.ok(content.length > 0, `${file}: missing or empty`);
   if (file !== 'robots.txt') assert.ok(!content.includes(AUDIT_ADS_PATH), `${file}: ads page must be direct-only`);
+  if (file !== 'robots.txt') assert.ok(!content.includes(VOICE_AGENT_PATH), `${file}: voice agent page must be direct-only`);
+  // A Disallow would hide the page's noindex from search engines, which can then list the bare address anyway.
+  else assert.ok(!content.includes(VOICE_AGENT_PATH), 'robots.txt must not block the voice agent page: crawlers could then never see its noindex');
 }
 const assets = await readdir(path.join(output, 'assets'));
 assert.ok(assets.some((file) => file.endsWith('.js')), 'Client JavaScript was not generated');
