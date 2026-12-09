@@ -4,6 +4,7 @@ import { POSTS } from '../content/blog';
 import { CASE_STUDIES } from '../content/caseStudies';
 import { PAGE_META } from '../content/pages';
 import { AUDIT_ADS_PATH, NAV_ITEMS } from './navigation';
+import { VOICE_AGENT_PATH } from '../voice/config';
 import {
   SITE_URL,
   absoluteUrl,
@@ -44,6 +45,19 @@ test('the ads page is prerendered for direct visits but excluded from site disco
   assert.ok(!buildSitemapXml(pages, '2026-11-11').includes(AUDIT_ADS_PATH));
   assert.ok(!buildLlmsTxt(pages).includes(AUDIT_ADS_PATH));
   assert.ok(!NAV_ITEMS.some((item) => item.to === AUDIT_ADS_PATH));
+});
+
+test('the voice agent page is prerendered for direct visits but never listed, linked or indexed', () => {
+  const pages = getSitePages();
+  const voice = pages.find((page) => page.meta.path === VOICE_AGENT_PATH);
+  assert.ok(voice);
+  assert.equal(voice.meta.isIndexable, false);
+  const head = buildHeadTags(voice.meta, { ogType: 'website' });
+  assert.ok(head.includes('content="noindex"'));
+  assert.ok(!head.includes('rel="canonical"'));
+  assert.ok(!buildSitemapXml(pages, '2026-12-09').includes(VOICE_AGENT_PATH));
+  assert.ok(!buildLlmsTxt(pages).includes(VOICE_AGENT_PATH));
+  assert.ok(!NAV_ITEMS.some((item) => item.to === VOICE_AGENT_PATH));
 });
 
 test('blog posts use their own date in the sitemap', () => {

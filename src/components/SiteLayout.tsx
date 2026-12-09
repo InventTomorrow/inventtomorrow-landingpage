@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes, useLocation, useMatch } from 'react-rout
 import { LEGAL_DOCS } from '../content/legal';
 import { trackPageView } from '../utils/metaPixel';
 import { AUDIT_ADS_PATH, AUDIT_PATH } from '../utils/navigation';
+import { VOICE_AGENT_PATH } from '../voice/config';
 import {
   AboutPage,
   BlogPage,
@@ -21,6 +22,7 @@ import {
   ResultsPage,
   ServicesPage,
   ServicePage,
+  VoiceAgentPage,
 } from '../pages/lazyPages';
 import { Footer, FooterBar } from './Footer';
 import { BrandLogoImage } from './BrandLogoImage';
@@ -38,6 +40,7 @@ const loadMotionFeatures = () => import('../utils/motionFeatures').then((module)
 export function SiteLayout() {
   const auditMatch = useMatch({ path: AUDIT_PATH, end: true });
   const isAdsPage = Boolean(useMatch({ path: AUDIT_ADS_PATH, end: true }));
+  const isVoicePage = Boolean(useMatch({ path: VOICE_AGENT_PATH, end: true }));
   const { pathname } = useLocation();
   useEffect(() => { trackPageView(); }, [pathname]);
   const isAuditPage = Boolean(auditMatch) || isAdsPage;
@@ -45,8 +48,8 @@ export function SiteLayout() {
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
-        <div className={`w-full bg-paper text-body select-none ${isAuditPage ? styles.auditLayout : 'relative min-h-screen overflow-x-clip'}`}>
-          {isAdsPage ? (
+        <div className={`w-full select-none ${isVoicePage ? styles.voiceLayout : `bg-paper text-body ${isAuditPage ? styles.auditLayout : 'relative min-h-screen overflow-x-clip'}`}`}>
+          {isVoicePage ? null : isAdsPage ? (
             <header className={styles.auditHeader} aria-label="Invent Tomorrow">
               <Link to="/" aria-label="Invent Tomorrow home" className={styles.brandLink}>
                 <BrandLogoImage className="h-9 sm:h-10" />
@@ -74,6 +77,7 @@ export function SiteLayout() {
                 <Route path="/results" element={<ResultsPage />} />
                 <Route path="/free-audit" element={<FreeAuditPage />} />
                 <Route path={AUDIT_ADS_PATH} element={<FreeAuditAdsPage />} />
+                <Route path={VOICE_AGENT_PATH} element={<VoiceAgentPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/blog" element={<BlogPage />} />
                 <Route path="/blog/:slug" element={<BlogPostPage />} />
@@ -88,8 +92,8 @@ export function SiteLayout() {
             </PageTransition>
           </main>
           {isAuditPage && <FooterBar className={styles.footer} />}
-          {!isAuditPage && <Footer />}
-          {!isAuditPage && <ScrollToTop />}
+          {!isAuditPage && !isVoicePage && <Footer />}
+          {!isAuditPage && !isVoicePage && <ScrollToTop />}
         </div>
       </MotionConfig>
     </LazyMotion>

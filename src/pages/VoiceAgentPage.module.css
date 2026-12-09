@@ -1,0 +1,103 @@
+/* The voice assistant: one floating ring and one button on black. Ported from the standalone voice studio. */
+.experience {
+  height: 100vh;
+  height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  padding: env(safe-area-inset-top) 0 max(14px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: #000;
+  color: #f2efff;
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.circle {
+  height: 100%;
+  max-height: 106vw;
+  aspect-ratio: 1;
+  position: relative;
+  pointer-events: none;
+  animation: float 8s ease-in-out infinite;
+}
+
+.field,
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.canvas { display: none; }
+.field[data-rendered='true'] > .canvas { display: block; }
+.field[data-rendered='true'] > .fallback { display: none; }
+
+.fallback {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: conic-gradient(from 35deg, #33caff, #5a4cff, #ae5cff, #ff85cc, #6859ff, #33caff);
+  mask-image: radial-gradient(closest-side, transparent 83%, #0004 87%, black 91%, #000b 96%, transparent);
+  animation: breathe 5s ease-in-out infinite;
+  rotate: var(--ring-phase, 0deg);
+  transform: scale(var(--ring-scale, 1));
+  filter: hue-rotate(var(--ring-hue, 0deg));
+}
+
+.start {
+  position: relative;
+  z-index: 1;
+  min-height: 50px;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border: 1px solid #b4a3fc55;
+  border-radius: 999px;
+  background: linear-gradient(165deg, #262232, #131218 70%);
+  color: #f3efff;
+  font: 500 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 24px #906aff18, inset 0 1px #efeaff13;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+}
+
+.icon .stop { display: none; }
+.experience:not([data-state='idle']) .icon .stop { display: block; }
+.experience:not([data-state='idle']) .icon .mic { display: none; }
+
+.start:hover { background: #332941; transform: translateY(-2px); }
+.start:active { transform: translateY(0) scale(0.98); }
+.start:focus-visible { outline: 2px solid #d4baff; outline-offset: 6px; }
+.experience:not([data-state='idle']) .start { background: #251c35; color: #eaddff; border-color: #9481cf77; box-shadow: none; }
+.experience:not([data-state='idle']) .start:hover { background: #352849; }
+.experience[data-error='true'] .start { background: #30251f; color: #f1cfba; border-color: #86644a; }
+
+@keyframes float { 50% { transform: translateY(-0.45vh); } }
+@keyframes breathe { 50% { opacity: 0.78; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .experience *,
+  .experience *::before,
+  .experience *::after { animation: none !important; transition: none !important; }
+  .start:hover,
+  .start:active { transform: none; }
+}
