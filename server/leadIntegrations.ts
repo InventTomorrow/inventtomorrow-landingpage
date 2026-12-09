@@ -244,9 +244,18 @@ async function saveAndAlert(input: LeadRecord, env: LeadIntegrationEnv): Promise
       await request('/values:batchUpdate', 'POST', { valueInputOption: 'RAW', data: headers.flatMap((header, index) =>
         cells[header] === undefined ? [] : [{ range: sheetRange(tab, `${columnName(index)}${rowNumber}`), values: [[values[index]]] }]) });
     } else {
-      const result = await request(`${valuePath(`A:${columnName(headers.length - 1)}`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'POST', { values: [values] });
-      rowNumber = Number(/![A-Z]+(\d+):[A-Z]+\d+$/.exec(result.updates?.updatedRange || '')?.[1]);
-      if (!rowNumber) throw new IntegrationError('SHEETS_INVALID_RESPONSE');
+      // Write to an exact address, always starting in column A. Sheets' own "append" guesses where a row
+      // starts from the shape of the rows above it, and moved new rows to the right of the table whenever
+      // an earlier row had an empty cell. A row is checked after writing: if another request took the same
+      // row at the same moment, this one moves to the next free row.
+      let ids = (keys.values || []).map((row: unknown[]) => row[0]);
+      for (let attempt = 0; attempt < 4; attempt++) {
+        rowNumber = Math.max(ids.length, 1) + 1;
+        await request(valuePath(`A${rowNumber}`) + '?valueInputOption=RAW', 'PUT', { values: [values] });
+        ids = ((await request(valuePath(`${keyColumn}:${keyColumn}`))).values || []).map((row: unknown[]) => row[0]);
+        if (ids[rowNumber - 1] === input.submissionId) break;
+        if (attempt === 3) throw new IntegrationError('SHEETS_ROW_CONFLICT');
+      }
     }
     saved = true;
     if (env.SLACK_LEAD_ALERTS_ENABLED !== 'true') return { saved, alerted: false };

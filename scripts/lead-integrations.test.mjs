@@ -334,7 +334,7 @@ test('the production audit endpoint waits for the sheet write before responding 
     if (String(url).endsWith('/chat/completions')) {
       return Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(modelReply) } }] });
     }
-    if (String(url).includes(':append')) { entered.resolve(); await gate.promise; }
+    if (options?.method === 'PUT') { entered.resolve(); await gate.promise; }
     return service.implementation(url, options);
   });
   const answers = Object.fromEntries(BUSINESS_AUDIT_QUESTIONS.map(question => [question.id,
@@ -346,7 +346,7 @@ test('the production audit endpoint waits for the sheet write before responding 
     body: { mode: 'cleaning_business_audit', ...lead, businessName: 'Awaited Sheet Test',
       submissionId: 'await-sheet-production-123456', pagePath: '/free-audit', answers } }, response);
   await entered.promise;
-  try { assert.equal(response.body, undefined, 'must not acknowledge before the sheet append finishes'); }
+  try { assert.equal(response.body, undefined, 'must not acknowledge before the sheet write finishes'); }
   finally { gate.resolve(); }
   await request;
   assert.equal(response.statusCode, 200);
@@ -440,4 +440,25 @@ test('the daily Google check warns Slack about rejected or expiring logins', asy
   assert.match(rejected.blocks[0].text.text, /Email: Google rejected[\s\S]*Lead spreadsheet: Google rejected/);
   assert.match(expiring.blocks[0].text.text, /expires in 6 day/);
   assert.doesNotMatch(JSON.stringify(fake.slack()), /private-/);
+});
+
+test('new rows are written to an exact row starting in column A, and move down if another request took that row', async (t) => {
+  const fake = fakeServices(t);
+  await syncLead(audit('first-row-1234567890'), env);
+  const book = fake.books[sheetTabs(env).audit];
+  const base = fake.implementation;
+  let taken = false;
+  fake.fetchMock.mock.mockImplementation(async (url, options) => {
+    const response = await base(url, options);
+    // Another request writes to the same row just after ours.
+    if (!taken && options?.method === 'PUT' && decodeURIComponent(String(url)).includes('!A3')) { taken = true; book.rows[1] = ['someone-else-1234567890']; }
+    return response;
+  });
+  const result = await syncLead(audit('second-row-1234567890'), env);
+  assert.equal(result.saved, true);
+  assert.equal(book.rows[1][0], 'someone-else-1234567890', 'the other request keeps its row');
+  assert.equal(book.rows[2][0], 'second-row-1234567890');
+  assert.equal(fake.calls.some((call) => call.url.includes(':append')), false, 'Sheets append guesses where a row starts');
+  const writes = fake.calls.filter((call) => call.options.method === 'PUT').map((call) => decodeURIComponent(new URL(call.url).pathname.split('/values/')[1]));
+  assert.deepEqual(writes.map((range) => /^'[^']+'!(A\d+)$/.exec(range)?.[1]), ['A2', 'A3', 'A4']);
 });
