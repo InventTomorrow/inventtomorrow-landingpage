@@ -208,6 +208,18 @@ async function alertUnsaved(input: LeadRecord, env: LeadIntegrationEnv, code: st
   return true;
 }
 
+// A Sheets Table does not grow when a row is written just below it. Extend it so the new row gets the
+// table's formatting and dropdowns. Best effort: the lead is already saved.
+async function extendTable(env: LeadIntegrationEnv, token: string, tab: string, rowNumber: number, signal: AbortSignal) {
+  try {
+    const meta = await sheetsRequest(env, token, '?fields=sheets(properties(title),tables)', signal);
+    const table = (meta.sheets || []).find((sheet: any) => sheet.properties?.title === tab)?.tables?.[0];
+    if (!table || table.range.endRowIndex >= rowNumber) return;
+    await sheetsRequest(env, token, ':batchUpdate', signal, 'POST', { requests: [{ updateTable: {
+      table: { ...table, range: { ...table.range, endRowIndex: rowNumber } }, fields: 'range' } }] });
+  } catch { console.warn('[lead-integrations] Sheet table not extended'); }
+}
+
 async function saveAndAlert(input: LeadRecord, env: LeadIntegrationEnv): Promise<IntegrationResult> {
   let saved = false;
   try {
@@ -256,6 +268,7 @@ async function saveAndAlert(input: LeadRecord, env: LeadIntegrationEnv): Promise
         if (ids[rowNumber - 1] === input.submissionId) break;
         if (attempt === 3) throw new IntegrationError('SHEETS_ROW_CONFLICT');
       }
+      await extendTable(env, token, tab, rowNumber, signal);
     }
     saved = true;
     if (env.SLACK_LEAD_ALERTS_ENABLED !== 'true') return { saved, alerted: false };

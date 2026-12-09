@@ -45,6 +45,10 @@ function fakeServices(t, { slackResponse = { ok: true, ts: '123.456' }, failShee
     if (url.hostname === 'slack.com') return Response.json(slackResponse);
     assert.equal(url.hostname, 'sheets.googleapis.com', 'tests must never contact an unmocked service');
     if (failSheet) return new Response('PRIVATE provider response', { status: 403 });
+    if (url.searchParams.get('fields')?.startsWith('sheets(')) {
+      return Response.json({ sheets: Object.keys(books).map((title) => ({ properties: { title }, tables: [{ tableId: 7, range: { startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: 20 } }] })) });
+    }
+    if (decodeURIComponent(url.pathname).endsWith(':batchUpdate') && !decodeURIComponent(url.pathname).endsWith('/values:batchUpdate')) return Response.json({ replies: [{}] });
     const decoded = decodeURIComponent(url.pathname);
     const parseRange = (range) => {
       const match = /^'((?:[^']|'')+)'!(.*)$/.exec(range);
@@ -461,4 +465,20 @@ test('new rows are written to an exact row starting in column A, and move down i
   assert.equal(fake.calls.some((call) => call.url.includes(':append')), false, 'Sheets append guesses where a row starts');
   const writes = fake.calls.filter((call) => call.options.method === 'PUT').map((call) => decodeURIComponent(new URL(call.url).pathname.split('/values/')[1]));
   assert.deepEqual(writes.map((range) => /^'[^']+'!(A\d+)$/.exec(range)?.[1]), ['A2', 'A3', 'A4']);
+});
+
+test('a new row is added to its sheet table, and a table that cannot be extended never loses the lead', async (t) => {
+  const fake = fakeServices(t);
+  await syncLead(audit('table-row-1234567890'), env);
+  const growth = fake.calls.filter((call) => call.body?.requests?.[0]?.updateTable).map((call) => call.body.requests[0].updateTable);
+  assert.equal(growth.length, 1);
+  assert.equal(growth[0].table.range.endRowIndex, 2, 'the table now ends at the new row');
+  assert.equal(growth[0].fields, 'range');
+  const base = fake.implementation;
+  fake.fetchMock.mock.mockImplementation(async (url, options) => new URL(String(url)).searchParams.get('fields')?.startsWith('sheets(')
+    ? new Response('nope', { status: 500 }) : base(url, options));
+  t.mock.method(console, 'warn', () => {});
+  const result = await syncLead(audit('table-row-2234567890'), env);
+  assert.equal(result.saved, true);
+  assert.equal(fake.row('audit', 1)['Submission ID'], 'table-row-2234567890');
 });
