@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { AUDIT_EMAIL_BLUE, AUDIT_EMAIL_IMAGE_CID, renderBusinessAuditEmail } from '../server/auditEmail.ts';
-import { sendAuditReportEmail } from '../server/gmail.ts';
+import nodemailer from 'nodemailer';
+import { sendAuditReportEmail, setMailTransportForTests } from '../server/mail.ts';
+import { fakeMail, mailSettings } from './fake-mail.ts';
 import { auditEmailReport } from './fixtures/audit-email-report.mjs';
 
 const image = readFileSync(new URL('../public/images/hero-cleaning-automation.jpg', import.meta.url));
@@ -42,29 +44,49 @@ test('business and AI text cannot inject markup, and long reports expand without
   assert.doesNotMatch(html, /<script|<img src=x|text-overflow|line-clamp|max-height:(?!0)/i);
 });
 
-test('Gmail packages plain text, dynamic HTML and the unchanged image into matching MIME parts', async (t) => {
-  let mime;
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (String(url).includes('oauth2.googleapis.com')) return Response.json({ access_token: 'mock-access', token_type: 'Bearer' });
-    mime = Buffer.from(JSON.parse(options.body).raw, 'base64url').toString('utf8');
-    return Response.json({ id: 'accepted-html' });
-  });
+test('the email packages plain text, dynamic HTML and the unchanged image as matching parts', async (t) => {
+  const mail = fakeMail(t);
   const html = renderBusinessAuditEmail(auditEmailReport);
   const text = 'Plain-text fallback with the complete report.';
-  const result = await sendAuditReportEmail({ to: 'lead@example.com', submissionId: 'html-template-test', text, html }, {
-    GMAIL_AUDIT_REPORTS_ENABLED: 'true', GOOGLE_CLIENT_ID: 'mock-client', GOOGLE_CLIENT_SECRET: 'mock-secret',
-    GMAIL_REFRESH_TOKEN: 'mock-refresh', GMAIL_SENDER_EMAIL: 'reports@example.com',
-  });
+  const result = await sendAuditReportEmail({ to: 'lead@example.com', submissionId: 'html-template-test', text, html }, mailSettings);
   assert.equal(result.sent, true);
-  const alternative = mime.match(/Content-Type: multipart\/alternative; boundary="([^"]+)"/)[1];
-  assert.ok(alternative.length <= 70);
-  assert.match(mime, /Content-Type: multipart\/related; boundary=/);
-  const encodedPart = (type) => mime.match(new RegExp(`Content-Type: ${type}[^\\r]*\\r\\nContent-Transfer-Encoding: base64\\r\\n\\r\\n([A-Za-z0-9+/=\\r\\n]+)(?=\\r\\n--)`))[1];
-  assert.equal(Buffer.from(encodedPart('text/plain'), 'base64').toString('utf8'), text);
-  assert.equal(Buffer.from(encodedPart('text/html'), 'base64').toString('utf8'), html.replace(/\r?\n/g, '\r\n'));
-  const encodedImage = mime.match(/Content-Disposition: inline; filename="audit-hero.jpg"\r\n\r\n([A-Za-z0-9+/=\r\n]+)(?=\r\n--)/)[1];
-  assert.match(mime, /Content-Type: image\/jpeg; name="audit-hero.jpg"/);
-  assert.deepEqual(Buffer.from(encodedImage, 'base64'), image, 'image bytes are preserved exactly');
+  const [message] = mail.sent;
+  assert.equal(message.text, text);
+  assert.equal(message.html, html);
+  assert.equal(message.attachments.length, 1);
+  const [attachment] = message.attachments;
+  assert.equal(attachment.cid, AUDIT_EMAIL_IMAGE_CID);
+  assert.equal(attachment.contentType, 'image/jpeg');
+  assert.equal(attachment.contentDisposition, 'inline');
+  assert.deepEqual(attachment.content, image, 'image bytes are preserved exactly');
+  assert.ok(html.includes(`cid:${AUDIT_EMAIL_IMAGE_CID}`), 'the HTML points at the attached image');
+});
+
+test('nodemailer turns the message into multipart MIME with the inline image and both text versions', async (t) => {
+  const html = renderBusinessAuditEmail(auditEmailReport);
+  const text = 'Plain-text fallback with the complete report.';
+  const builder = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' });
+  let mime = '';
+  setMailTransportForTests(() => ({
+    async sendMail(message) {
+      mime = (await builder.sendMail(message)).message.toString('utf8');
+      return { accepted: [message.to], rejected: [] };
+    },
+    async verify() { return true; }, close() {},
+  }));
+  t.after(() => setMailTransportForTests());
+  assert.equal((await sendAuditReportEmail({ to: 'lead@example.com', submissionId: 'real-mime-test', text, html }, mailSettings)).sent, true);
+  const [headers] = mime.split('\r\n\r\n');
+  assert.match(headers, /From: "?Invent Tomorrow"? <reports@example.com>/);
+  assert.match(headers, /To: lead@example.com/);
+  assert.match(headers, /Subject: Your cleaning business audit - Invent Tomorrow/);
+  assert.match(headers, /Content-Type: multipart\/alternative/);
+  assert.match(mime, /Content-Type: text\/plain/);
+  assert.match(mime, /Content-Type: multipart\/related/);
+  assert.match(mime, /Content-Type: text\/html/);
+  assert.match(mime, /Content-Type: image\/jpeg/);
   assert.ok(mime.includes(`Content-ID: <${AUDIT_EMAIL_IMAGE_CID}>`));
-  assert.ok(mime.endsWith(`--${alternative}--\r\n`));
+  assert.match(mime, /Content-Disposition: inline/);
+  const encodedImage = mime.match(/Content-Disposition: inline[^\r]*\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/)[1];
+  assert.deepEqual(Buffer.from(encodedImage, 'base64'), image, 'image bytes are preserved exactly');
 });

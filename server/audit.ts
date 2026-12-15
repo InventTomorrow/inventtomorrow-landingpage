@@ -8,12 +8,12 @@ import { calculateAudit, COMPANY_SIZE_OPTIONS, parseAuditAnswers, type AuditEsti
 import { calculateReadinessScore, parseReadinessAnswers, READINESS_COMPANY_SIZES, READINESS_QUESTION_COUNT, readinessReport, type ReadinessResults } from '../src/utils/readinessScorecard.ts';
 import { auditQualification, BUSINESS_AUDIT_QUESTION_COUNT, QUALIFICATION_LABELS, businessAuditReportText, businessAuditSubmissionText, parseBusinessAuditAnswers, type AuditQualification, type BusinessAuditReport } from '../src/utils/businessAudit.ts';
 import { AuditReportError, generateBusinessAuditReport, type AuditReportEnv } from './businessAuditReport.ts';
-import { gmailAuditEnabled, sendAuditReportEmail, type GmailEnv } from './gmail.ts';
+import { mailAuditEnabled, sendAuditReportEmail, type MailEnv } from './mail.ts';
 import { renderBusinessAuditEmail } from './auditEmail.ts';
 import { reportMetaEvents, type MetaClient, type MetaEnv } from './metaCapi.ts';
 import { recordLead, type Defer, type IntegrationResult, type LeadIntegrationEnv } from './leadIntegrations.ts';
 
-type DeliveryEnv = GmailEnv & LeadIntegrationEnv;
+type DeliveryEnv = MailEnv & LeadIntegrationEnv;
 type AuditEnv = AuditReportEnv & DeliveryEnv & MetaEnv;
 
 interface AuditResult {
@@ -28,7 +28,7 @@ const LIMIT = 10;
 
 function mailError(code: string): AuditResult {
   console.warn('[audit] Email delivery unconfirmed', { code });
-  return { status: code === 'GMAIL_DISABLED' || code === 'GMAIL_NOT_CONFIGURED' ? 503 : 502,
+  return { status: code === 'MAIL_DISABLED' || code === 'MAIL_NOT_CONFIGURED' ? 503 : 502,
     body: { code, error: "We couldn't send your request. Your details are still here; please try again." } };
 }
 
@@ -93,7 +93,7 @@ async function submitQuickAudit(raw: Record<string, unknown>, env: DeliveryEnv, 
   const delivery = await sendAuditReportEmail({ to: email, submissionId, text, subject: 'Your quick audit - Invent Tomorrow' }, env);
   await recordLead({ kind: 'audit', submissionId, lead: { email, phone, businessName: answers.businessName }, pagePath,
     details: { source: 'quick_audit' }, tracking: raw.tracking, answers: JSON.stringify({ ...answers, companySize, website }), report: text,
-    emailStatus: delivery.sent ? 'SENT' : delivery.code === 'GMAIL_DISABLED' ? 'DISABLED' : 'FAILED' }, env, defer);
+    emailStatus: delivery.sent ? 'SENT' : delivery.code === 'MAIL_DISABLED' ? 'DISABLED' : 'FAILED' }, env, defer);
   if (!delivery.sent && 'code' in delivery) return mailError(delivery.code);
   return { status: 200, body: { success: true, submissionId, results, reportEmailSent: true } };
 }
@@ -153,14 +153,14 @@ async function submitBusinessAudit(raw: Record<string, unknown>, ip: string, env
     return { status: 502, body: { code: 'AUDIT_AI_UNAVAILABLE', error: "We couldn't prepare your report. Please try again; your answers are still here." } };
   }
   let reportEmailSent = false;
-  if (gmailAuditEnabled(env)) {
+  if (mailAuditEnabled(env)) {
     const delivery = await sendAuditReportEmail({ to: lead.email, submissionId, text: businessAuditReportText(report), html: renderBusinessAuditEmail(report) }, env);
     reportEmailSent = delivery.sent;
-    if (!delivery.sent && 'code' in delivery) console.warn('[audit] Gmail report delivery unconfirmed', { code: delivery.code });
+    if (!delivery.sent && 'code' in delivery) console.warn('[audit] Email report delivery unconfirmed', { code: delivery.code });
   }
   const sheetDelivery = await recordLead({ kind: 'audit', submissionId, lead, pagePath, tracking: raw.tracking,
     details, answers: businessAuditSubmissionText(lead.businessName, answers),
-    report: businessAuditReportText(report), emailStatus: reportEmailSent ? 'SENT' : gmailAuditEnabled(env) ? 'FAILED' : 'DISABLED' }, env, defer);
+    report: businessAuditReportText(report), emailStatus: reportEmailSent ? 'SENT' : mailAuditEnabled(env) ? 'FAILED' : 'DISABLED' }, env, defer);
   const metaEvent = { eventId: submissionId, email: lead.email, name: lead.name, ip, userAgent: client?.userAgent,
     browserIds: raw.meta, sourceUrl: raw.eventSourceUrl };
   await reportMetaEvents(env, [{ ...metaEvent, eventName: 'Lead' },
@@ -191,7 +191,7 @@ async function submitReadinessScorecard(raw: Record<string, unknown>, env: Deliv
     subject: 'Your AI readiness scorecard - Invent Tomorrow' }, env);
   await recordLead({ kind: 'audit', submissionId, lead, pagePath, tracking: raw.tracking,
     details: { source: 'readiness_scorecard' }, answers: JSON.stringify({ companySize, ...answers }), report: readinessReport(answers, scorecard),
-    emailStatus: delivery.sent ? 'SENT' : delivery.code === 'GMAIL_DISABLED' ? 'DISABLED' : 'FAILED' }, env, defer);
+    emailStatus: delivery.sent ? 'SENT' : delivery.code === 'MAIL_DISABLED' ? 'DISABLED' : 'FAILED' }, env, defer);
   if (!delivery.sent && 'code' in delivery) return mailError(delivery.code);
   return { status: 200, body: { success: true, submissionId, scorecard, reportEmailSent: true } };
 }

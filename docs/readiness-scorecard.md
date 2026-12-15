@@ -7,8 +7,8 @@ the caller cannot supply or override the returned score.
 
 `POST /api/audit` with `mode: readiness_scorecard` requires the answers, name,
 business name, work email, role, valid company size and an allowed audit page path.
-The server emails the plain-text scorecard directly through Gmail. Results are
-returned only after Google accepts the email. Invalid data, unconfigured sending
+The server emails the plain-text scorecard directly from the business mailbox. Results are
+returned only after the mail server accepts the email. Invalid data, unconfigured sending
 and delivery errors preserve retry. No phone, SMS or appointment is required.
 
-See [Gmail setup](gmail-setup.md) for sender authorization and deployment settings.
+See [email setup](email-setup.md) for the mailbox and deployment settings.

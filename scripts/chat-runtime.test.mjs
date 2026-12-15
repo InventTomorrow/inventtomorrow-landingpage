@@ -9,10 +9,11 @@ import { promisify } from 'node:util';
 // Deliberately use plain Node rather than tsx: production must resolve this entry point too.
 import handler from '../api/chat.ts';
 import auditHandler from '../api/audit.ts';
+import { fakeMail, mailSettings } from './fake-mail.ts';
 import { AUDIT_PRICING_REPLY, AUDIT_QUESTIONS, AUDIT_QUICK_REPLIES, predefinedAuditReply } from '../src/utils/freeAudit.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const envKeys = ['KOBOILLM_API_KEY', 'KOBOILLM_BASE_URL', 'KOBOILLM_MODEL', 'GMAIL_AUDIT_REPORTS_ENABLED', 'GMAIL_FORM_NOTIFICATIONS_ENABLED', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'GMAIL_SENDER_EMAIL', 'GMAIL_NOTIFICATION_EMAIL', 'GOOGLE_SHEETS_ENABLED', 'SLACK_LEAD_ALERTS_ENABLED'];
+const envKeys = ['KOBOILLM_API_KEY', 'KOBOILLM_BASE_URL', 'KOBOILLM_MODEL', 'MAIL_AUDIT_REPORTS_ENABLED', 'MAIL_FORM_NOTIFICATIONS_ENABLED', 'MAIL_SENDER_EMAIL', 'MAIL_NOTIFICATION_EMAIL', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'GOOGLE_SHEETS_ENABLED', 'SLACK_LEAD_ALERTS_ENABLED'];
 
 beforeEach((t) => {
   const saved = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
@@ -23,7 +24,7 @@ beforeEach((t) => {
       else process.env[key] = saved[key];
     }
   });
-  // No test may contact the provider or Google.
+  // No test may contact the provider, Google or a real mail server.
   t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected network request'); });
 });
 
@@ -42,58 +43,47 @@ async function invoke(body, method = 'POST', entry = handler, ip = `runtime-test
 }
 const invokeForm = (body, method = 'POST', ip) => invoke(body, method, auditHandler, ip);
 
-const gmailSettings = {
-  GMAIL_AUDIT_REPORTS_ENABLED: 'true', GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret',
-  GMAIL_REFRESH_TOKEN: 'test-refresh', GMAIL_SENDER_EMAIL: 'reports@example.com',
-};
 const contactForm = {
   name: 'Dana', businessName: 'Bright Home Cleaning', email: 'dana@example.com', phone: '(202) 234-5678',
   description: 'Follow up our quiet quotes.', 'appointment datetime': '2999-12-01T10:30', appointmentTimeZone: 'America/New_York',
-  pagePath: '/contact', submissionId: 'gmail-contact-test-12345678', tracking: { utm_source: 'test' },
+  pagePath: '/contact', submissionId: 'mail-contact-test-12345678', tracking: { utm_source: 'test' },
 };
 
-test('contact requests and case-study unlocks notify the server-configured mailbox before success', async () => {
-  Object.assign(process.env, gmailSettings, { GMAIL_NOTIFICATION_EMAIL: 'team@example.com' });
-  const sent = [];
-  globalThis.fetch.mock.mockImplementation(async (url, options) => {
-    if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'mock-access', token_type: 'Bearer' });
-    assert.equal(url, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
-    sent.push(Buffer.from(JSON.parse(options.body).raw, 'base64url').toString('utf8'));
-    return Response.json({ id: 'accepted-notification' });
-  });
+test('contact requests and case-study unlocks notify the server-configured mailbox before success', async (t) => {
+  Object.assign(process.env, mailSettings, { MAIL_NOTIFICATION_EMAIL: 'team@example.com' });
+  const { sent } = fakeMail(t);
   const contact = await invokeForm(contactForm);
-  const unlock = await invokeForm({ ...contactForm, mode: 'case_study_unlock', caseStudySlug: 'old-leads-revenue-recovery', submissionId: 'gmail-unlock-test-12345678' });
+  const unlock = await invokeForm({ ...contactForm, mode: 'case_study_unlock', caseStudySlug: 'old-leads-revenue-recovery', submissionId: 'mail-unlock-test-12345678' });
   assert.equal(contact.statusCode, 200);
   assert.equal(contact.body.success, true);
   assert.equal(unlock.body.success, true);
   assert.equal(sent.length, 2);
-  for (const mime of sent) {
-    assert.match(mime, /To: team@example.com\r\n/);
-    assert.match(mime, /Reply-To: dana@example.com\r\n/);
-    assert.doesNotMatch(mime, /^To: dana@example.com\r\n/m);
-    const text = Buffer.from(mime.split('\r\n\r\n')[1], 'base64').toString('utf8');
-    assert.match(text, /Bright Home Cleaning/);
-    assert.match(text, /utm_source: test/);
+  for (const message of sent) {
+    assert.equal(message.to, 'team@example.com');
+    assert.equal(message.replyTo, 'dana@example.com');
+    assert.deepEqual(message.from, { name: 'Invent Tomorrow', address: 'reports@example.com' });
+    assert.match(message.text, /Bright Home Cleaning/);
+    assert.match(message.text, /utm_source: test/);
   }
-  assert.match(Buffer.from(sent[0].split('\r\n\r\n')[1], 'base64').toString('utf8'), /America\/New_York/);
+  assert.match(sent[0].text, /America\/New_York/);
+  assert.equal(globalThis.fetch.mock.callCount(), 0, 'email no longer goes through Google');
 });
 
-test('forms cannot acknowledge success when Gmail is disabled or rejects sending', async () => {
+test('forms cannot acknowledge success when email is disabled or rejects sending', async (t) => {
   const disabled = await invokeForm(contactForm);
   assert.equal(disabled.statusCode, 503);
   assert.equal(disabled.body.success, undefined);
   assert.equal(globalThis.fetch.mock.callCount(), 0);
-  Object.assign(process.env, gmailSettings);
-  globalThis.fetch.mock.mockImplementation(async (url) => url.includes('oauth2')
-    ? Response.json({ access_token: 'mock-access', token_type: 'Bearer' }) : new Response('PRIVATE Google error', { status: 429 }));
+  Object.assign(process.env, mailSettings);
+  fakeMail(t, { sendError: { code: 'ESOCKET' } });
   const failed = await invokeForm({ ...contactForm, submissionId: 'failed-contact-test-123456' });
   assert.equal(failed.statusCode, 502);
   assert.equal(failed.body.success, undefined);
-  assert.doesNotMatch(JSON.stringify(failed), /PRIVATE|test-refresh|test-secret/);
+  assert.doesNotMatch(JSON.stringify(failed), /PRIVATE|test-mail-password/);
 });
 
 test('invalid contact data, appointment values and unlock slugs are rejected before sending', async () => {
-  Object.assign(process.env, gmailSettings);
+  Object.assign(process.env, mailSettings);
   for (const changes of [{ email: 'invalid' }, { phone: '+44 20 7946 0958' }, { name: '' },
     { 'appointment datetime': '2000-01-01T10:00' }, { appointmentTimeZone: 'not-a-time-zone' },
     { mode: 'case_study_unlock', caseStudySlug: '../bad' }]) {
@@ -103,33 +93,28 @@ test('invalid contact data, appointment values and unlock slugs are rejected bef
   assert.equal(globalThis.fetch.mock.callCount(), 0);
 });
 
-test('the legacy quick audit emails server-calculated estimates directly to its submitted lead', async () => {
-  Object.assign(process.env, gmailSettings);
-  let mime = '';
-  globalThis.fetch.mock.mockImplementation(async (url, options) => {
-    if (url.includes('oauth2')) return Response.json({ access_token: 'mock-access', token_type: 'Bearer' });
-    mime = Buffer.from(JSON.parse(options.body).raw, 'base64url').toString('utf8');
-    return Response.json({ id: 'accepted-quick-audit' });
-  });
+test('the legacy quick audit emails server-calculated estimates directly to its submitted lead', async (t) => {
+  Object.assign(process.env, mailSettings);
+  const { sent } = fakeMail(t);
   const response = await invokeForm({ ...contactForm, mode: 'quick_audit', pagePath: '/free-audit',
     answers: { businessName: 'Bright Home Cleaning', missedCalls: '6–15', oldQuotes: 'Not sure', typicalClean: 'Under $120' },
-    website: 'brighthome.example', companySize: 'Just me', submissionId: 'gmail-quick-audit-12345678' });
+    website: 'brighthome.example', companySize: 'Just me', submissionId: 'mail-quick-audit-12345678' });
   assert.equal(response.statusCode, 200);
   assert.equal(response.body.reportEmailSent, true);
   assert.equal(response.body.results.missedCallsMonth, 43);
-  assert.match(mime, /To: dana@example.com/);
+  assert.equal(sent[0].to, 'dana@example.com');
 });
 
-test('chat contact handoffs require real typed details and a Gmail acceptance', async () => {
-  Object.assign(process.env, gmailSettings, { KOBOILLM_API_KEY: 'test-provider' });
+test('chat contact handoffs require real typed details and an email acceptance', async (t) => {
+  Object.assign(process.env, mailSettings, { KOBOILLM_API_KEY: 'test-provider' });
   const booking = { name: 'Dana', businessName: 'Bright Home Cleaning', email: 'dana@example.com', phone: '(202) 234-5678' };
   for (const accepted of [true, false]) {
+    fakeMail(t, accepted ? {} : { sendError: { code: 'ECONNECTION' } });
     globalThis.fetch.mock.mockImplementation(async (url) => {
-      if (url.endsWith('/chat/completions')) return Response.json({ choices: [{ message: { tool_calls: [{ function: { name: 'submit_booking_details', arguments: JSON.stringify(booking) } }] } }] });
-      if (url.includes('oauth2')) return Response.json({ access_token: 'mock-access', token_type: 'Bearer' });
-      return accepted ? Response.json({ id: 'chat-notification' }) : new Response('', { status: 500 });
+      assert.ok(url.endsWith('/chat/completions'), 'only the AI provider is contacted over HTTP');
+      return Response.json({ choices: [{ message: { tool_calls: [{ function: { name: 'submit_booking_details', arguments: JSON.stringify(booking) } }] } }] });
     });
-    const response = await invoke({ messages: [{ role: 'user', content: "I'm Dana from Bright Home Cleaning. My email is dana@example.com and phone is (202) 234-5678." }], sessionId: 'gmail-chat-' + accepted });
+    const response = await invoke({ messages: [{ role: 'user', content: "I'm Dana from Bright Home Cleaning. My email is dana@example.com and phone is (202) 234-5678." }], sessionId: 'mail-chat-' + accepted });
     assert.equal(response.body.requestSent, accepted);
     assert.match(response.body.reply, accepted ? /request is received/ : /couldn't send/);
     assert.equal(response.body.booking.phone, '+12022345678');

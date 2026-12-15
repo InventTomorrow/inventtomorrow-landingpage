@@ -1,10 +1,11 @@
 # Google Sheets and Slack lead delivery
 
 The app calls Google Sheets and Slack directly. The workflow export is a field
-mapping reference; it is not imported or executed. Gmail continues sending the
-existing report and team notification emails.
+mapping reference; it is not imported or executed. The business mailbox (see
+[email setup](email-setup.md)) continues sending the existing report and team
+notification emails.
 
-After Gmail finishes, the server saves the lead and its email status to Sheets,
+After the email step finishes, the server saves the lead and its email status to Sheets,
 then posts a team alert to Slack. When email fails or is disabled, the sheet and
 alert record that status accurately. Sheet and Slack failures do not turn a
 successful report or email into a failed visitor submission.
@@ -16,8 +17,7 @@ Valid audit leads are also recorded if the AI report cannot be generated;
 
 ## 1. Connect Google Sheets
 
-Use the same Google Cloud project and OAuth web client already configured for
-Gmail. Enable the **Google Sheets API**. Add the Sheets scope
+Use a Google Cloud project and an OAuth web client. Enable the **Google Sheets API**. Add the Sheets scope
 `https://www.googleapis.com/auth/spreadsheets` to the consent screen's data access
 settings. In Testing mode, add the Google account as a test user.
 
@@ -51,10 +51,7 @@ npm run connect:sheets
 
 Open the printed consent URL, sign in to the account with Editor access, and
 approve Sheets access. The local script uses state checking, PKCE and offline
-access, and saves `GOOGLE_SHEETS_REFRESH_TOKEN` without printing it. It leaves
-`GMAIL_REFRESH_TOKEN` unchanged. The existing Gmail-only token cannot access
-Sheets. Do not run the two consent commands simultaneously: they share a local
-callback port. The authorization command sends no email, sheet rows or Slack
+access, and saves `GOOGLE_SHEETS_REFRESH_TOKEN` without printing it. The authorization command sends no email, sheet rows or Slack
 messages.
 
 Prepare the workbook explicitly:
@@ -79,7 +76,7 @@ Default tabs (override their names with the corresponding server env setting):
 The historical `Bussiness Name` and `Submition_datetime` column
 names are retained. Trailing whitespace on old header names is accepted. Report
 content goes into `Email Content`; email status is `SENT`, `FAILED`, or `DISABLED`.
-`SENT` means Gmail accepted the message, not that it reached the recipient inbox.
+`SENT` means the mail server accepted the message, not that it reached the recipient inbox.
 Cells are sent with `valueInputOption=RAW` so visitor text cannot execute as a
 spreadsheet formula. Individual cells are limited to 45,000 characters.
 
@@ -120,7 +117,7 @@ create a chat-history tab.
 
 Add the Google Sheets settings, Sheets refresh token, and Slack settings to the
 **Production** environment of **inventtomorrow-cleaning** in
-**abdulhadi806s-projects**, alongside the existing Gmail and AI settings. Optional
+**abdulhadi806s-projects**, alongside the existing email and AI settings. Optional
 tab overrides must match the workbook prepared in step 1. Redeploy after updating
 environment variables. Local env files do not update Vercel. Never prefix these
 settings with `VITE_` or commit real env files.
@@ -145,8 +142,8 @@ of the table whenever an earlier row had an empty cell.
 
 ## Daily health check
 
-Vercel runs `/api/health` once a day (13:00 UTC). It checks that the Gmail and
-Sheets logins still work and that the spreadsheet opens. It sends no email and
+Vercel runs `/api/health` once a day (13:00 UTC). It checks that the mailbox login and
+the Sheets login still work and that the spreadsheet opens. It sends no email and
 writes no rows. If something is wrong, or a login has an expiry date, it posts a
 warning to the lead Slack channel. It needs `CRON_SECRET` (random text, 16+
 characters) and the Slack settings in Vercel Production.
@@ -155,8 +152,8 @@ To fix a warning:
 
 1. In Google Cloud, **Google Auth Platform > Audience**, the app must be
    **In production**. A login made while it is in Testing lasts seven days.
-2. Run `npm run connect:gmail` and/or `npm run connect:sheets`.
-3. Copy the new refresh token(s) into Vercel Production and redeploy.
+2. Run `npm run connect:sheets`. (For an email warning, fix the mailbox password instead: update `SMTP_PASSWORD`, see [email setup](email-setup.md).)
+3. Copy the new refresh token into Vercel Production and redeploy.
 
 A published login can still be revoked, for example when the sending account's
 password is changed or the app's access is removed from that account. Reconnect
@@ -200,8 +197,8 @@ inside each server process, but Sheets does not provide a cross-instance unique
 constraint. Concurrent first submissions on different instances can create
 duplicate rows, and a Slack post followed by a failed acknowledgement write can
 be posted again on retry. This integration has no scheduled retry queue or
-exactly-once guarantee; failed tasks require operator review/retry. Gmail keeps
-its existing short-lived in-process send deduplication.
+exactly-once guarantee; failed tasks require operator review/retry. Email keeps
+its short-lived in-process send deduplication.
 
 API references: [Sheets append](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/append),
 [Sheets update](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/update),

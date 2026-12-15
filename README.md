@@ -1,7 +1,7 @@
 # Invent Tomorrow
 
 React and Vite website with 35 prerendered pages, an AI assistant at `/api/chat`,
-and report and contact submissions at `/api/audit`. Gmail handles email directly.
+and report and contact submissions at `/api/audit`. Email is sent directly through the business mailbox (Hostinger SMTP).
 
 `/free-audit` and `/free-audit-ads` use the 17-question cleaning-business audit.
 KobiLLM generates the personalized report; two findings display on the page and
@@ -9,15 +9,15 @@ the complete report is emailed to the submitted lead. The ads page has a logo-on
 header, no navigation/footer, and `noindex`; it is excluded from site discovery.
 
 See the [report-agent guide](docs/cleaning-business-audit-agent.md) and
-[Gmail setup](docs/gmail-setup.md). Direct Google Sheets logging and Slack lead
+[email setup](docs/email-setup.md). Direct Google Sheets logging and Slack lead
 alerts are covered in [lead integrations setup](docs/lead-integrations-setup.md).
 
 ## Run locally
 
 1. Install Node.js 24 LTS and run `npm ci`.
 2. Copy `.env.example` to `.env.local` and set `KOBOILLM_API_KEY`.
-3. Configure Google OAuth credentials, then run `npm run connect:gmail`.
-4. Set the sending mailbox and enable Gmail reports and form notifications.
+3. Set `MAIL_SENDER_EMAIL` and `SMTP_PASSWORD` for the Hostinger mailbox.
+4. Enable email reports and form notifications with the `MAIL_*_ENABLED` flags.
 5. Run `npm run dev` and open `http://localhost:3000`.
 
 Vite serves both APIs during development. Credentials never enter the client
@@ -29,10 +29,10 @@ Full audit reports use the styled HTML email and a plain-text alternative.
 Run `npm run preview:audit-email` for standalone sample previews.
 
 Contact requests, case-study unlocks and completed chat booking handoffs notify
-the team through Gmail. `GMAIL_NOTIFICATION_EMAIL` selects the team inbox;
-otherwise notifications go to `GMAIL_SENDER_EMAIL`. The visitor email is the
+the team by email. `MAIL_NOTIFICATION_EMAIL` selects the team inbox;
+otherwise notifications go to `MAIL_SENDER_EMAIL`. The visitor email is the
 Reply-To address and cannot override the notification recipient. Forms report
-success only after Gmail accepts the message. Appointment times remain requests
+success only after the mail server accepts the message. Appointment times remain requests
 for the team to confirm.
 
 Chat conversations are not logged to Google Sheets. Only a completed booking
@@ -47,7 +47,7 @@ Sheets delivery; chat handoffs may finish their integrations in the background.
 See the setup guide for failure and retry limits.
 
 The business report preview remains available if email is disabled or delivery
-cannot be confirmed. Its email notice says sent only after Gmail accepts the
+cannot be confirmed. Its email notice says sent only after the mail server accepts the
 message. The API does not claim that a separate CRM lead was saved.
 
 ## Deploy to Vercel
@@ -66,8 +66,8 @@ Use the existing **inventtomorrow-cleaning** project in
 
 Import private `.env.production.local` into the project's **Production**
 environment before deploying. Configure `KOBOILLM_API_KEY`, the Google client
-ID/secret, Gmail refresh token, sending mailbox, and the enabled email flags.
-See [Gmail setup](docs/gmail-setup.md). Local files do not update a hosted
+ID/secret (for Sheets), the sending mailbox and its `SMTP_PASSWORD`, and the enabled
+email flags. See [email setup](docs/email-setup.md). Local files do not update a hosted
 deployment. Redeploy after changing runtime values. Keep sending disabled in
 environments that should not email leads.
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { handleAudit } from '../../server/audit';
+import { fakeMail, mailSettings } from '../../scripts/fake-mail';
 import {
   auditQualification, BUSINESS_AUDIT_QUESTIONS, BUSINESS_AUDIT_STAGES, businessAuditResponses,
   businessAuditSubmissionText, isBusinessAuditStageComplete, parseBusinessAuditAnswers, NO_RELIABLE_ESTIMATE,
@@ -151,30 +152,26 @@ test('both audit routes generate a report with no capture service or email confi
   assert.equal(calls.mock.callCount(), 1, 'reports reuse the short-lived model cache');
 });
 
-test('Gmail sends the complete report and only a Google message ID confirms delivery', async (t) => {
-  const emailEnv = { ...env, ...{ GMAIL_AUDIT_REPORTS_ENABLED: 'true', GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret', GMAIL_REFRESH_TOKEN: 'test-refresh', GMAIL_SENDER_EMAIL: 'reports@example.com' } };
+test('email sends the complete report and only the mail server accepting the recipient confirms delivery', async (t) => {
+  const emailEnv = { ...env, ...mailSettings };
   for (const accepted of [true, false]) {
-    let mime = '';
-    let sends = 0;
-    t.mock.method(globalThis, 'fetch', async (url: string | URL | Request, options?: RequestInit) => {
-      if (String(url).endsWith('/chat/completions')) return modelResponse();
-      if (String(url) === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'test-access', token_type: 'Bearer' });
-      assert.equal(String(url), 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
-      sends++;
-      mime = Buffer.from(JSON.parse(String(options?.body)).raw, 'base64url').toString('utf8');
-      return accepted ? Response.json({ id: 'gmail-accepted' }) : new Response('private error', { status: 403 });
+    const mail = fakeMail(t, accepted ? {} : { sendError: { code: 'EAUTH' } });
+    t.mock.method(globalThis, 'fetch', async (url: string | URL | Request) => {
+      assert.ok(String(url).endsWith('/chat/completions'), 'only the AI provider is contacted over HTTP');
+      return modelResponse();
     });
-    const result = await handleAudit({ ...request(), submissionId: 'gmail-report-test-' + accepted }, 'business-audit-' + ++requestNumber, emailEnv);
+    const result = await handleAudit({ ...request(), submissionId: 'mail-report-test-' + accepted }, 'business-audit-' + ++requestNumber, emailEnv);
     assert.equal(result.status, 200);
     assert.equal(result.body.reportEmailSent, accepted);
-    assert.equal(sends, 1);
-    assert.match(mime, /To: dana@example.com/);
-    assert.ok(mime.includes('Content-Type: text/html'));
-    const encoded = mime.split('Content-Type: text/plain; charset=UTF-8')[1].split('\r\n\r\n')[1].split('\r\n--')[0];
-    const text = Buffer.from(encoded, 'base64').toString('utf8');
-    for (const finding of draft().findings) assert.ok(text.includes(finding.body));
-    assert.match(text, /THE NEXT CONVERSATION/);
-    assert.doesNotMatch(JSON.stringify(result), /private error|test-secret|test-refresh|test-access/);
+    assert.equal(accepted ? mail.sent.length : mail.connections.length, 1);
+    if (accepted) {
+      const [message] = mail.sent;
+      assert.equal(message.to, 'dana@example.com');
+      assert.ok(message.html.includes('<html') || message.html.includes('<!DOCTYPE'));
+      for (const finding of draft().findings) assert.ok(message.text.includes(finding.body));
+      assert.match(message.text, /THE NEXT CONVERSATION/);
+    }
+    assert.doesNotMatch(JSON.stringify(result), /PRIVATE|test-mail-password/);
     t.mock.restoreAll();
   }
 });

@@ -8,7 +8,8 @@ import auditHandler from '../api/audit.ts';
 import { handleChat } from '../server/chat.ts';
 import { checkGoogleHealth } from '../server/googleHealth.ts';
 import { BUSINESS_AUDIT_QUESTIONS } from '../src/utils/businessAudit.ts';
-import { createAuthorization, SHEETS_SCOPE, updateRefreshToken } from './connect-gmail.mjs';
+import { createAuthorization, SHEETS_SCOPE, updateRefreshToken } from './connect-google.mjs';
+import { fakeMail, mailSettings } from './fake-mail.ts';
 import { checkProductionSheets, sheetsConfigDigest, signSheetsCheck } from '../server/sheetsDiagnostic.ts';
 
 const env = {
@@ -41,7 +42,6 @@ function fakeServices(t, { slackResponse = { ok: true, ts: '123.456' }, failShee
     const body = options.body && typeof options.body === 'string' && options.body.startsWith('{') ? JSON.parse(options.body) : undefined;
     calls.push({ url: url.toString(), options, body });
     if (url.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'mock-access', token_type: 'Bearer' });
-    if (url.hostname === 'gmail.googleapis.com') return Response.json({ id: 'accepted-message' });
     if (url.hostname === 'slack.com') return Response.json(slackResponse);
     assert.equal(url.hostname, 'sheets.googleapis.com', 'tests must never contact an unmocked service');
     if (failSheet) return new Response('PRIVATE provider response', { status: 403 });
@@ -94,13 +94,13 @@ function fakeServices(t, { slackResponse = { ok: true, ts: '123.456' }, failShee
     } };
 }
 
-test('Sheets consent requests a separate offline grant and token saving preserves Gmail configuration', () => {
+test('Sheets consent requests an offline grant and token saving preserves other configuration', () => {
   const auth = createAuthorization('client', SHEETS_SCOPE);
   assert.equal(auth.url.searchParams.get('scope'), SHEETS_SCOPE);
   assert.equal(auth.url.searchParams.get('access_type'), 'offline');
   assert.equal(auth.url.searchParams.get('code_challenge_method'), 'S256');
-  const updated = updateRefreshToken('GMAIL_REFRESH_TOKEN=keep\nGOOGLE_SHEETS_REFRESH_TOKEN=old\n', 'sheets-$&-token', 'GOOGLE_SHEETS_REFRESH_TOKEN');
-  assert.equal(parse(updated).GMAIL_REFRESH_TOKEN, 'keep');
+  const updated = updateRefreshToken('SMTP_PASSWORD=keep\nGOOGLE_SHEETS_REFRESH_TOKEN=old\n', 'sheets-$&-token', 'GOOGLE_SHEETS_REFRESH_TOKEN');
+  assert.equal(parse(updated).SMTP_PASSWORD, 'keep');
   assert.equal(parse(updated).GOOGLE_SHEETS_REFRESH_TOKEN, 'sheets-$&-token');
   assert.throws(() => updateRefreshToken('', 'token', 'VITE_TOKEN'), /Invalid/);
 });
@@ -223,15 +223,16 @@ test('a lead that cannot be saved still reaches Slack once, marked unsaved, with
   assert.equal(mismatch.calls.filter(call => call.options.method === 'PUT').length, 0);
 });
 
-test('a call request is accepted when Gmail is down but the team was alerted, and refused when nothing got it', async (t) => {
+test('a call request is accepted when email is down but the team was alerted, and refused when nothing got it', async (t) => {
   t.mock.method(console, 'warn', () => {});
-  const gmailEnv = { ...env, GMAIL_FORM_NOTIFICATIONS_ENABLED: 'true', GMAIL_REFRESH_TOKEN: 'revoked', GMAIL_SENDER_EMAIL: 'reports@example.com' };
+  const mailEnv = { ...env, ...mailSettings, MAIL_FORM_NOTIFICATIONS_ENABLED: 'true' };
+  fakeMail(t, { sendError: { code: 'EAUTH' } });
   const booking = { name: 'Dana', businessName: 'Bright Home', email: 'dana@example.com', phone: '+1 (202) 234-5678',
     'appointment datetime': '2999-12-01T10:30', appointmentTimeZone: 'America/New_York' };
   for (const [index, slackResponse] of [{ ok: true, ts: '1.2' }, { ok: false }].entries()) {
     t.mock.method(globalThis, 'fetch', async (url) => String(url).includes('slack.com')
       ? Response.json(slackResponse) : Response.json({ error: 'invalid_grant' }, { status: 400 }));
-    const result = await handleAudit({ ...booking, submissionId: `google-outage-booking-${index}` }, `google-outage-${index}`, gmailEnv);
+    const result = await handleAudit({ ...booking, submissionId: `mail-outage-booking-${index}` }, `mail-outage-${index}`, mailEnv);
     assert.equal(result.status, slackResponse.ok ? 200 : 502);
   }
 });
@@ -252,12 +253,13 @@ test('Slack may be disabled independently while Sheets still stores the lead', a
   assert.equal(service.calls.filter(call => call.url.includes('slack.com')).length, 0);
 });
 
-test('booking and case-study forms retain original column mappings and accurate Gmail status', async (t) => {
+test('booking and case-study forms retain original column mappings and accurate email status', async (t) => {
   const service = fakeServices(t);
-  const gmailEnv = { ...env, GMAIL_FORM_NOTIFICATIONS_ENABLED: 'true', GMAIL_REFRESH_TOKEN: 'gmail-only-token', GMAIL_SENDER_EMAIL: 'reports@example.com' };
+  fakeMail(t);
+  const mailEnv = { ...env, ...mailSettings, MAIL_FORM_NOTIFICATIONS_ENABLED: 'true' };
   const details = { 'appointment datetime': '2999-12-01T10:30', appointmentTimeZone: 'America/New_York' };
   assert.equal((await deliverForm({ subject: 'New audit request - Invent Tomorrow', submissionId: 'booking-id',
-    lead: { ...lead, phone: '+12022345678', description: 'Quiet quotes' }, details }, gmailEnv)).sent, true);
+    lead: { ...lead, phone: '+12022345678', description: 'Quiet quotes' }, details }, mailEnv)).sent, true);
   const booking = service.row('booking');
   assert.equal(booking['Bussiness Name'], lead.businessName);
   assert.equal(booking.Appointment_dateTime, details['appointment datetime']);
@@ -282,8 +284,9 @@ test('background retention does not wait for optional integrations or alter acce
   });
   t.mock.method(console, 'warn', () => {});
   const pending = [];
-  const gmailEnv = { ...env, GMAIL_FORM_NOTIFICATIONS_ENABLED: 'true', GMAIL_REFRESH_TOKEN: 'gmail-only-token', GMAIL_SENDER_EMAIL: 'reports@example.com' };
-  const delivery = await deliverForm({ subject: 'Audit request', submissionId: 'async-id', lead }, gmailEnv, task => pending.push(task));
+  fakeMail(t);
+  const mailEnv = { ...env, ...mailSettings, MAIL_FORM_NOTIFICATIONS_ENABLED: 'true' };
+  const delivery = await deliverForm({ subject: 'Audit request', submissionId: 'async-id', lead }, mailEnv, task => pending.push(task));
   assert.equal(delivery.sent, true);
   assert.equal(pending.length, 1);
   release();
@@ -323,7 +326,7 @@ test('the full audit handler stores all sixteen answers and all report sections 
 
 test('the production audit endpoint waits for the sheet write before responding with saved status', { timeout: 5000 }, async (t) => {
   const service = fakeServices(t);
-  const settings = { ...env, KOBOILLM_API_KEY: 'mock-ai-key', GMAIL_AUDIT_REPORTS_ENABLED: 'false' };
+  const settings = { ...env, KOBOILLM_API_KEY: 'mock-ai-key', MAIL_AUDIT_REPORTS_ENABLED: 'false' };
   const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
   Object.assign(process.env, settings);
   t.after(() => {
@@ -416,34 +419,40 @@ function fakeGoogle(t, tokenReply) {
   t.mock.method(console, 'error', () => {});
   return { calls, slack: () => calls.filter((call) => call.hostname === 'slack.com').map((call) => JSON.parse(call.options.body)) };
 }
-const healthEnv = { ...env, GMAIL_AUDIT_REPORTS_ENABLED: 'true', GMAIL_REFRESH_TOKEN: 'private-mail-token', CRON_SECRET: 'a-long-cron-secret-value' };
+const healthEnv = { ...env, ...mailSettings, CRON_SECRET: 'a-long-cron-secret-value' };
 const cron = `Bearer ${healthEnv.CRON_SECRET}`;
 
 test('the daily Google check only runs for the cron secret', async (t) => {
+  const mail = fakeMail(t);
   const fake = fakeGoogle(t, () => Response.json({ access_token: 'a' }));
   assert.equal((await checkGoogleHealth('Bearer wrong', healthEnv)).status, 401);
   assert.equal((await checkGoogleHealth(cron, { ...healthEnv, CRON_SECRET: '' })).status, 503);
-  assert.equal(fake.calls.length, 0);
+  assert.equal(fake.calls.length + mail.connections.length, 0);
 });
 
 test('the daily Google check stays quiet when both logins work', async (t) => {
+  const mail = fakeMail(t);
   const fake = fakeGoogle(t, () => Response.json({ access_token: 'a' }));
   const result = await checkGoogleHealth(cron, healthEnv);
   assert.equal(result.status, 200);
   assert.equal(fake.slack().length, 0);
+  assert.equal(mail.connections.length, 1, 'the mailbox login is checked');
+  assert.equal(mail.sent.length, 0, 'the health check must not send email');
 });
 
-test('the daily Google check warns Slack about rejected or expiring logins', async (t) => {
+test('the daily check warns Slack about a rejected mailbox login, and a rejected or expiring Google login', async (t) => {
+  const mail = fakeMail(t, { verifyError: { code: 'EAUTH' } });
   let reply = () => Response.json({ error: 'invalid_grant' }, { status: 400 });
   const fake = fakeGoogle(t, () => reply());
   assert.equal((await checkGoogleHealth(cron, healthEnv)).status, 503);
+  mail.state.verifyError = undefined;
   reply = () => Response.json({ access_token: 'a', refresh_token_expires_in: 604_799 });
   assert.equal((await checkGoogleHealth(cron, healthEnv)).status, 503);
   const [rejected, expiring] = fake.slack();
-  assert.equal(rejected.text, 'Website Google problem.');
-  assert.match(rejected.blocks[0].text.text, /Email: Google rejected[\s\S]*Lead spreadsheet: Google rejected/);
+  assert.equal(rejected.text, 'Website email or Google problem.');
+  assert.match(rejected.blocks[0].text.text, /Email: the mail server rejected the mailbox login[\s\S]*Lead spreadsheet: Google rejected/);
   assert.match(expiring.blocks[0].text.text, /expires in 6 day/);
-  assert.doesNotMatch(JSON.stringify(fake.slack()), /private-/);
+  assert.doesNotMatch(JSON.stringify(fake.slack()), /private-|test-mail-password/);
 });
 
 test('new rows are written to an exact row starting in column A, and move down if another request took that row', async (t) => {

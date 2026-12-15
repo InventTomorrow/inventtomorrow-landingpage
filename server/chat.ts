@@ -8,11 +8,11 @@ import { cannedReply, cannedText, stripGreeting } from '../src/utils/cannedAnswe
 import { randomUUID } from 'node:crypto';
 import { validSessionId } from '../src/utils/sessionId.ts';
 import { deliverForm } from './formDelivery.ts';
-import type { GmailEnv } from './gmail.ts';
+import type { MailEnv } from './mail.ts';
 import type { Defer, LeadIntegrationEnv } from './leadIntegrations.ts';
 export { normalizeUsPhone } from './contact.ts';
 
-export interface ChatEnv extends GmailEnv, LeadIntegrationEnv {
+export interface ChatEnv extends MailEnv, LeadIntegrationEnv {
   KOBOILLM_API_KEY?: string;
   KOBOILLM_BASE_URL?: string;
   KOBOILLM_MODEL?: string;
