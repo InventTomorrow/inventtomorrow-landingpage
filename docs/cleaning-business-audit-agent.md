@@ -48,20 +48,20 @@ a bounded per-process cache. The cache is not durable across server restarts or
 shared across serverless instances. The model request times out after 75 seconds;
 the browser allows 115 seconds and the Vercel function allows 120 seconds.
 
-## Direct Gmail delivery
+## Direct email delivery
 
 The server sends the complete report directly to the submitted lead using
-`sendAuditReportEmail`. See [Gmail setup](gmail-setup.md) for owner authorization,
+`sendAuditReportEmail`. See [email setup](email-setup.md) for the mailbox,
 server-only credentials, the email template and production environment settings.
 The email includes a plain-text alternative and the unchanged original hero
 image as an inline MIME part. Every generated report section is included.
 
-`reportEmailSent` is true only after Google accepts the message and returns a
-message ID. An unconfigured or failed send leaves the report preview available
+`reportEmailSent` is true only after the mail server accepts the message for the
+lead's address. An unconfigured or failed send leaves the report preview available
 and its email notice awaiting confirmation. No CRM save is claimed. Browser
 contact details and answers remain available for retry.
 
-Gmail token refresh and sending share a 20-second deadline. Confirmed unchanged
+Connecting and sending share a 20-second deadline. Confirmed unchanged
 retries and concurrent requests share a bounded ten-minute process cache; this
 does not guarantee cross-instance exactly-once delivery. No SMS is sent.
 
@@ -91,7 +91,7 @@ no-reliable-estimate wording.
 ## Verification
 
 `src/utils/businessAudit.test.ts` checks allowed options, required answers,
-the lead-source selection limit, API validation, both page routes, complete Gmail
+the lead-source selection limit, API validation, both page routes, complete email
 report content, failed-send status, malformed provider responses and concurrent
 generation. The email and runtime suites check safe MIME encoding, recipient
 routing, typed contact validation, and source/compiled API startup.

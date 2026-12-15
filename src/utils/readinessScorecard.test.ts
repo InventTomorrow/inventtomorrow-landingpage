@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleAudit } from '../../server/audit';
+import { fakeMail, mailSettings } from '../../scripts/fake-mail';
 import {
   READINESS_OPTIONS, READINESS_STAGES, calculateReadinessScore, isReadinessStageComplete,
   parseReadinessAnswers, readinessQuestionId, readinessReport, readinessProblems, type ReadinessAnswer,
@@ -67,28 +68,25 @@ const request = () => ({
   businessName: 'Example Team', role: 'Owner', companySize: '1 to 10', pagePath: '/free-audit',
   submissionId: 'scorecard-test-123456789', sessionId: 'scorecard-session-123456789', tracking: { utm_source: 'test' },
 });
-const env = { GMAIL_AUDIT_REPORTS_ENABLED: 'true', GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret', GMAIL_REFRESH_TOKEN: 'test-refresh', GMAIL_SENDER_EMAIL: 'reports@example.com' };
+const env = { ...mailSettings };
 let requestNumber = 0;
 
 
-test('readiness scores unlock only after Gmail accepts the scorecard email', async (t) => {
+test('readiness scores unlock only after the mail server accepts the scorecard email', async (t) => {
   for (const accepted of [true, false]) {
-    let calls = 0;
-    t.mock.method(globalThis, 'fetch', async (url: string | URL | Request) => {
-      calls++;
-      if (String(url).includes('oauth2.googleapis.com')) return Response.json({ access_token: 'mock-access', token_type: 'Bearer' });
-      return accepted ? Response.json({ id: 'accepted' }) : new Response('', { status: 500 });
-    });
-    const result = await handleAudit({ ...request(), submissionId: 'readiness-gmail-test-' + accepted }, 'scorecard-' + ++requestNumber, env);
+    const mail = fakeMail(t, accepted ? {} : { sendError: { code: 'ECONNECTION' } });
+    const network = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected network'); });
+    const result = await handleAudit({ ...request(), submissionId: 'readiness-mail-test-' + accepted }, 'scorecard-' + ++requestNumber, env);
     assert.equal(result.status, accepted ? 200 : 502);
     assert.equal(result.body.scorecard?.overall, accepted ? 67 : undefined);
     assert.equal(result.body.reportEmailSent, accepted ? true : undefined);
-    assert.equal(calls, 2);
+    assert.equal(accepted ? mail.sent.length : mail.connections.length, 1);
+    assert.equal(network.mock.callCount(), 0);
     t.mock.restoreAll();
   }
 });
 
-test('invalid readiness answers and contact fields are rejected before contacting Google', async (t) => {
+test('invalid readiness answers and contact fields are rejected before contacting any service', async (t) => {
   const mock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected network'); });
   for (const changes of [{ answers: {} }, { email: 'invalid' }, { name: ' ' }, { role: '' }, { companySize: 'other' }, { pagePath: '/unrelated' }]) {
     assert.equal((await handleAudit({ ...request(), ...changes }, 'scorecard-' + ++requestNumber, env)).status, 400);

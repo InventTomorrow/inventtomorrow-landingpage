@@ -1,8 +1,8 @@
 import { pickTracking } from '../src/utils/attribution.ts';
-import { sendFormNotification, type GmailEnv } from './gmail.ts';
+import { sendFormNotification, type MailEnv } from './mail.ts';
 import { recordLead, type Defer, type LeadIntegrationEnv } from './leadIntegrations.ts';
 
-export type FormDeliveryEnv = GmailEnv & LeadIntegrationEnv;
+export type FormDeliveryEnv = MailEnv & LeadIntegrationEnv;
 
 export async function deliverForm(input: {
   subject: string;
@@ -23,6 +23,6 @@ export async function deliverForm(input: {
   // When the email failed, wait for the record: it decides whether the lead reached the team at all.
   const record = await recordLead({ ...input, kind: input.details?.caseStudy ? 'case-study' : 'booking', report: text,
     details: { ...input.details, source: input.details?.caseStudy ? 'case_study_unlock' : input.details?.conversation ? 'chat_handoff' : 'contact_form' },
-    emailStatus: delivery.sent ? 'SENT' : delivery.code === 'GMAIL_DISABLED' ? 'DISABLED' : 'FAILED' }, env, delivery.sent ? defer : undefined);
+    emailStatus: delivery.sent ? 'SENT' : delivery.code === 'MAIL_DISABLED' ? 'DISABLED' : 'FAILED' }, env, delivery.sent ? defer : undefined);
   return { ...delivery, captured: record.saved || record.alerted };
 }

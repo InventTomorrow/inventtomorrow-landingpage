@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { escapeHtml, getOutputFile, getSitePages } from '../src/utils/seo';
@@ -15,11 +16,35 @@ const output = path.resolve('dist');
 const pages = getSitePages();
 const manifest = JSON.parse(await readFile(path.join(output, '.vite', 'manifest.json'), 'utf8'));
 const release = JSON.parse(await readFile(path.join(output, 'release.json'), 'utf8'));
+const vercel = JSON.parse(await readFile('vercel.json', 'utf8'));
+const securityPolicies = vercel.headers.flatMap((rule: { headers: { key: string; value: string }[] }) =>
+  rule.headers.filter((header) => header.key === 'Content-Security-Policy').map((header) => header.value),
+);
+assert.ok(securityPolicies.length > 0, 'Missing production security policies');
 assert.equal(release.schemaVersion, 1);
 assert.equal(release.auditExperience, 'cleaning-business-audit-v1');
 assert.ok(release.commitSha === 'local' || /^[a-f0-9]{40}$/i.test(release.commitSha));
 for (const { meta } of pages) {
   const html = await readFile(path.join(output, getOutputFile(meta.path)), 'utf8');
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/)?.[1] ?? '';
+  assert.equal((html.match(/GTM-MC7KF7M5/g) ?? []).length, 1, `${meta.path}: expected one Google container`);
+  assert.ok(head.includes('https://www.googletagmanager.com/gtm.js?id=GTM-MC7KF7M5'), `${meta.path}: Google container missing from head`);
+  const bootstrap = head.match(/<script>([\s\S]*?window\.dataLayer[\s\S]*?)<\/script>/)?.[1];
+  assert.ok(bootstrap, `${meta.path}: Google bootstrap missing`);
+  // Browsers normalize HTML line endings before checking inline script hashes.
+  const bootstrapHash = createHash('sha256').update(bootstrap.replace(/\r\n?/g, '\n')).digest('base64');
+  for (const policy of securityPolicies) {
+    const directives = new Map<string, string[]>(policy.split(';').map((part: string) => {
+      const [name, ...sources] = part.trim().split(/\s+/);
+      return [name, sources];
+    }));
+    assert.ok(directives.get('script-src')?.includes(`'sha256-${bootstrapHash}'`), `${meta.path}: CSP blocks Google bootstrap`);
+    assert.ok(directives.get('script-src')?.includes('https://www.googletagmanager.com'), 'CSP blocks Google scripts');
+    for (const directive of ['img-src', 'connect-src']) {
+      assert.ok(directives.get(directive)?.includes('https://*.google-analytics.com'), `CSP blocks Analytics ${directive}`);
+      assert.ok(directives.get(directive)?.includes('https://www.googletagmanager.com'), `CSP blocks Tag Manager ${directive}`);
+    }
+  }
   assert.ok(html.includes(`<title>${escapeHtml(meta.title)}</title>`), `${meta.path}: incorrect title`);
   assert.ok(html.includes(`content="${escapeHtml(meta.description)}"`), `${meta.path}: missing description`);
   assert.ok(html.includes('id="root" data-prerendered'), `${meta.path}: missing prerendered content`);
