@@ -27,8 +27,9 @@ assert.ok(release.commitSha === 'local' || /^[a-f0-9]{40}$/i.test(release.commit
 for (const { meta } of pages) {
   const html = await readFile(path.join(output, getOutputFile(meta.path)), 'utf8');
   const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/)?.[1] ?? '';
-  assert.equal((html.match(/GTM-MC7KF7M5/g) ?? []).length, 1, `${meta.path}: expected one Google container`);
-  assert.ok(head.includes('https://www.googletagmanager.com/gtm.js?id=GTM-MC7KF7M5'), `${meta.path}: Google container missing from head`);
+  assert.equal((html.match(/gtag\/js\?id=G-63W5M8LPCP/g) ?? []).length, 1, `${meta.path}: expected one Google tag loader`);
+  assert.ok(head.includes('https://www.googletagmanager.com/gtag/js?id=G-63W5M8LPCP'), `${meta.path}: Google tag missing from head`);
+  assert.ok(head.includes("gtag('config', 'G-63W5M8LPCP')"), `${meta.path}: Google tag is loaded but never configured`);
   const bootstrap = head.match(/<script>([\s\S]*?window\.dataLayer[\s\S]*?)<\/script>/)?.[1];
   assert.ok(bootstrap, `${meta.path}: Google bootstrap missing`);
   // Browsers normalize HTML line endings before checking inline script hashes.
